@@ -116,10 +116,38 @@
         <div class="header-title">CETAK DOKUMEN PROYEK</div>
         <div class="header-subtitle">Pilih Surat Permintaan, BAP Pasang, atau BAP Pengambilan untuk dicetak</div>
 
-        <div style="display:flex; gap:6px; margin-bottom:12px;">
-          <input type="text" id="printSearchInput" class="form-input" placeholder="🔍 Cari ID, No. BAP, Customer, atau Lokasi..." style="flex:1; padding:8px 10px; font-size:12px;" onkeypress="if(event.key==='Enter') loadPrintList()">
-          <button type="button" onclick="loadPrintList()" class="btn-secondary" style="background:#2b6cb0; color:#fff; border-color:#2b6cb0;">Cari</button>
-          <button type="button" onclick="document.getElementById('printSearchInput').value=''; loadPrintList();" class="btn-secondary">Reset</button>
+        <!-- ACTION BAR REFRESH -->
+        <div style="display:flex; justify-content:flex-end; align-items:center; margin-bottom:10px;">
+          <button type="button" onclick="loadPrintList()" class="btn-secondary">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div style="display:flex; gap:6px; align-items:center; background:#f7fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+          <input type="text" id="printSearchInput" class="form-input" placeholder="🔍 Cari ID, No. BAP, Customer, atau Lokasi..." style="flex:1; padding:7px 10px; font-size:11.5px;" onkeypress="if(event.key==='Enter') loadPrintList()">
+          <button type="button" onclick="loadPrintList()" style="background:#3182ce; color:#fff; border:none; padding:7px 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">
+            🔍 Cari
+          </button>
+          <button type="button" onclick="resetFilterPrint()" style="background:#e2e8f0; color:#4a5568; border:none; padding:7px 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">
+            ↺ Reset
+          </button>
+        </div>
+
+        <!-- BAR PAGINASI SATU BARIS (SERAGAM DENGAN file.html) -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px; margin-bottom:10px; font-size:11.5px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select id="perPageSelectPrint" onchange="gantiPageSizePrint(this.value)" class="form-input" style="width:auto; padding:3px 6px; font-size:11px; font-weight:bold; cursor:pointer;">
+              <option value="10">10 ▼</option>
+              <option value="25">25 ▼</option>
+              <option value="50">50 ▼</option>
+            </select>
+            <span id="pageInfoTextPrint" style="color:#718096; font-weight:600;">0-0 of 0</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" id="btnPrevPagePrint" onclick="prevPagePrint()" class="btn-secondary" style="padding:4px 10px; font-size:11px;">Prev</button>
+            <button type="button" id="btnNextPagePrint" onclick="nextPagePrint()" class="btn-secondary" style="padding:4px 10px; font-size:11px;">Next</button>
+          </div>
         </div>
 
         <div id="printListHost"></div>
@@ -151,6 +179,9 @@
   <script src="shared.js"></script>
   <script>
     let activePrintDoc = null;
+    let cachedPrintDocs = [];
+    let currentPagePrint = 1;
+    let pageSizePrint = 10;
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
@@ -176,39 +207,99 @@
 
       try {
         const res = await window.apiCall('print.listDocs', { keyword: kw });
-        const docs = res.docs || [];
-
-        if (docs.length === 0) {
-          host.innerHTML = '<div style="text-align:center; padding:24px; color:#718096; font-size:12.5px;">📭 Tidak ada dokumen yang tersedia untuk dicetak.</div>';
-          return;
-        }
-
-        host.innerHTML = docs.map((d) => {
-          const btns = [];
-          btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'permintaan')" class="btn-secondary" style="font-size:11px; color:#2b6cb0; border-color:#90cdf4; background:#ebf8ff;">🖨️ Surat Permintaan</button>`);
-          if (d.availableKinds.indexOf('bap') !== -1) {
-            btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bap')" class="btn-secondary" style="font-size:11px; color:#276749; border-color:#9ae6b4; background:#f0fff4;">🖨️ BAP Pasang</button>`);
-          }
-          if (d.availableKinds.indexOf('bongkar') !== -1) {
-            btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bongkar')" class="btn-secondary" style="font-size:11px; color:#9b2c2c; border-color:#feb2b2; background:#fff5f5;">🖨️ BAP Bongkar</button>`);
-          }
-
-          return `
-            <div class="doc-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-                <code style="font-weight:700; color:#2b6cb0; font-size:11.5px;">${window.escapeHtml(d.noBap || d.idPermintaan)}</code>
-                <span style="font-size:10.5px; font-weight:700; background:#edf2f7; padding:2px 7px; border-radius:4px;">${window.escapeHtml(d.status)}</span>
-              </div>
-              <div style="font-weight:700; font-size:13px;">${window.escapeHtml(d.customer)}</div>
-              <div style="font-size:11px; color:#718096; margin-bottom:8px;">📍 ${window.escapeHtml(d.lokasi)} • 📅 ${window.escapeHtml(d.tglRencana)}</div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                ${btns.join('')}
-              </div>
-            </div>`;
-        }).join('');
+        cachedPrintDocs = res.docs || [];
+        currentPagePrint = 1;
+        renderPaginatedPrintView();
       } catch (err) {
+        cachedPrintDocs = [];
+        renderPaginatedPrintView();
         host.innerHTML = `<div style="color:#c53030; font-size:12px;">Gagal memuat: ${window.escapeHtml(err.message)}</div>`;
       }
+    }
+
+    function resetFilterPrint() {
+      document.getElementById('printSearchInput').value = '';
+      loadPrintList();
+    }
+
+    function gantiPageSizePrint(val) {
+      pageSizePrint = parseInt(val, 10) || 10;
+      currentPagePrint = 1;
+      renderPaginatedPrintView();
+    }
+
+    function prevPagePrint() {
+      if (currentPagePrint > 1) {
+        currentPagePrint--;
+        renderPaginatedPrintView();
+      }
+    }
+
+    function nextPagePrint() {
+      const totalPages = Math.ceil(cachedPrintDocs.length / pageSizePrint) || 1;
+      if (currentPagePrint < totalPages) {
+        currentPagePrint++;
+        renderPaginatedPrintView();
+      }
+    }
+
+    function renderPaginatedPrintView() {
+      const totalItems = cachedPrintDocs.length;
+      const totalPages = Math.ceil(totalItems / pageSizePrint) || 1;
+
+      if (currentPagePrint > totalPages) currentPagePrint = totalPages;
+      if (currentPagePrint < 1) currentPagePrint = 1;
+
+      const startIndex = (currentPagePrint - 1) * pageSizePrint;
+      const endIndex = Math.min(startIndex + pageSizePrint, totalItems);
+
+      document.getElementById('pageInfoTextPrint').textContent =
+        totalItems === 0 ? '0-0 of 0' : `${startIndex + 1}-${endIndex} of ${totalItems}`;
+
+      const btnPrev = document.getElementById('btnPrevPagePrint');
+      const btnNext = document.getElementById('btnNextPagePrint');
+
+      btnPrev.disabled = (currentPagePrint <= 1);
+      btnPrev.style.opacity = btnPrev.disabled ? '0.5' : '1';
+      btnPrev.style.cursor = btnPrev.disabled ? 'not-allowed' : 'pointer';
+
+      btnNext.disabled = (currentPagePrint >= totalPages || totalItems === 0);
+      btnNext.style.opacity = btnNext.disabled ? '0.5' : '1';
+      btnNext.style.cursor = btnNext.disabled ? 'not-allowed' : 'pointer';
+
+      renderPrintCards(cachedPrintDocs.slice(startIndex, endIndex));
+    }
+
+    function renderPrintCards(docs) {
+      const host = document.getElementById('printListHost');
+      if (!docs || docs.length === 0) {
+        host.innerHTML = '<div style="text-align:center; padding:24px; color:#718096; font-size:12.5px;">📭 Tidak ada dokumen yang tersedia untuk dicetak.</div>';
+        return;
+      }
+
+      host.innerHTML = docs.map((d) => {
+        const btns = [];
+        btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'permintaan')" class="btn-secondary" style="font-size:11px; color:#2b6cb0; border-color:#90cdf4; background:#ebf8ff;">🖨️ Surat Permintaan</button>`);
+        if (d.availableKinds.indexOf('bap') !== -1) {
+          btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bap')" class="btn-secondary" style="font-size:11px; color:#276749; border-color:#9ae6b4; background:#f0fff4;">🖨️ BAP Pasang</button>`);
+        }
+        if (d.availableKinds.indexOf('bongkar') !== -1) {
+          btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bongkar')" class="btn-secondary" style="font-size:11px; color:#9b2c2c; border-color:#feb2b2; background:#fff5f5;">🖨️ BAP Bongkar</button>`);
+        }
+
+        return `
+          <div class="doc-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <code style="font-weight:700; color:#2b6cb0; font-size:11.5px;">${window.escapeHtml(d.noBap || d.idPermintaan)}</code>
+              <span style="font-size:10.5px; font-weight:700; background:#edf2f7; padding:2px 7px; border-radius:4px;">${window.escapeHtml(d.status)}</span>
+            </div>
+            <div style="font-weight:700; font-size:13px;">${window.escapeHtml(d.customer)}</div>
+            <div style="font-size:11px; color:#718096; margin-bottom:8px;">📍 ${window.escapeHtml(d.lokasi)} • 📅 ${window.escapeHtml(d.tglRencana)}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${btns.join('')}
+            </div>
+          </div>`;
+      }).join('');
     }
 
     async function bukaCetak(idPermintaan, docKind) {
