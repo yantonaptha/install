@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Manajemen Arsip File Proyek - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 12px;
+    }
+    .modal-card {
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 12px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .file-grid-preview {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .file-thumb-box {
+      position: relative;
+      width: 100%;
+      padding-top: 100%;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1.5px solid #cbd5e0;
+      background: #edf2f7;
+    }
+    .file-thumb-box img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .file-thumb-box .pdf-icon-box {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #fff5f5;
+      color: #c53030;
+      font-weight: 700;
+      font-size: 10px;
+      padding: 4px;
+      text-align: center;
+    }
+    .btn-remove-file {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(229, 62, 62, 0.92);
+      color: #ffffff;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .badge-pdf {
+      background: #fed7d7;
+      color: #9b2c2c;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #feb2b2;
+    }
+    .badge-jpg {
+      background: #bee3f8;
+      color: #2b6cb0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #90cdf4;
+    }
+    .badge-status-on {
+      background: #c6f6d5;
+      color: #22543d;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .badge-status-off {
+      background: #edf2f7;
+      color: #718096;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .progress-panel {
+      background: #ebf8ff;
+      border: 1px solid #bee3f8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2b6cb0, #38a169);
+      transition: width 0.25s ease;
+    }
+    .progress-log {
+      max-height: 95px;
+      overflow-y: auto;
+      font-size: 10.5px;
+      color: #2d3748;
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Chemical System</div>
+      </div>
+
+      <div id="userStrip" class="user-strip d-none"></div>
+
+      <div id="loadingFileAuth" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Memverifikasi hak akses arsip...</div>
+      </div>
+
+      <div id="pageFileContent" class="d-none">
+        <div class="header-title">MANAJEMEN ARSIP FILE PROYEK</div>
+        <div class="header-subtitle">Penyimpanan dokumen PDF &amp; foto JPEG proyek (Khusus Level 2+)</div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px;">
+          <button type="button" onclick="bukaModalUploadFile()" style="background:#2b6cb0; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">
+            ➕ Upload Dokumen Baru
+          </button>
+          <button type="button" onclick="muatDataFiles()" class="btn-secondary">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <div style="display:flex; gap:6px; align-items:center; background:#f7fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+          <input type="text" id="filterKeywordFile" class="form-input" placeholder="🔍 Cari Customer / Lokasi / ID..." style="flex:1; padding:7px 10px; font-size:11.5px;" onkeypress="if(event.key === 'Enter') filterDataFile()">
+          <button type="button" onclick="filterDataFile()" style="background:#3182ce; color:#fff; border:none; padding:7px 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">
+            🔍 Cari
+          </button>
+          <button type="button" onclick="resetFilterFile()" style="background:#e2e8f0; color:#4a5568; border:none; padding:7px 12px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; white-space:nowrap;">
+            ↺ Reset
+          </button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px; margin-bottom:10px; font-size:11.5px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select id="perPageSelectFile" onchange="gantiPageSizeFile(this.value)" class="form-input" style="width:auto; padding:3px 6px; font-size:11px; font-weight:bold; cursor:pointer;">
+              <option value="10">10 ▼</option>
+              <option value="25">25 ▼</option>
+              <option value="50">50 ▼</option>
+            </select>
+            <span id="pageInfoTextFile" style="color:#718096; font-weight:600;">0-0 of 0</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" id="btnPrevPageFile" onclick="prevPageFile()" class="btn-secondary" style="padding:4px 10px; font-size:11px;">Prev</button>
+            <button type="button" id="btnNextPageFile" onclick="nextPageFile()" class="btn-secondary" style="padding:4px 10px; font-size:11px;">Next</button>
+          </div>
+        </div>
+
+        <div id="listFileHost" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL UPLOAD MULTI FILE (MAKS 10 FILE + PROGRESS BAR REAL-TIME) -->
+  <div id="modalUploadFile" class="modal-overlay d-none">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #edf2f7; padding-bottom:8px; margin-bottom:12px;">
+        <div style="font-weight:800; color:#1a365d; font-size:14px;">Upload Arsip File Proyek (Maks 10)</div>
+        <button type="button" id="btnCloseModalX" onclick="tutupModalUploadFile()" style="background:none; border:none; color:#718096; font-size:16px; font-weight:bold; cursor:pointer;">✖</button>
+      </div>
+
+      <div class="form-group" style="position:relative;">
+        <label class="form-label" for="fileInputCustomer">Customer / Proyek:</label>
+        <input type="text" id="fileInputCustomer" class="form-input" placeholder="Ketik nama customer..." autocomplete="off" style="font-weight:bold;">
+        <div id="fileCustomerSuggest" class="suggest-box d-none"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="fileInputLokasi">Lokasi Proyek / Pabrik:</label>
+        <input type="text" id="fileInputLokasi" class="form-input" placeholder="Contoh: Jatiluhur, Purwakarta">
+      </div>
+
+      <div class="form-group" style="background:#f7fafc; border:1.5px dashed #cbd5e0; padding:10px; border-radius:8px; margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label class="form-label" style="color:#2b6cb0; margin-bottom:0;">📁 Pilih File (PDF / JPG / PNG):</label>
+          <span id="labelFileCount" style="font-size:10.5px; font-weight:700; color:#4a5568;">(0/10 File)</span>
+        </div>
+
+        <input type="file" id="inputDokumenPicker" accept=".pdf,image/jpeg,image/jpg,image/png" multiple class="form-input" style="background:#fff; padding:6px; font-size:11px;" onchange="handlePilihMultiFile(this)">
+        <div style="font-size:10px; color:#718096; margin-top:4px; line-height:1.4;">
+          *Maksimal <b>10 file</b> sekaligus.<br>
+          *Gambar JPG/PNG otomatis dikompres agar tajam &amp; ringan.<br>
+          *File PDF maksimal berukuran <b>5 MB</b> per file.
+        </div>
+
+        <div id="gridPreviewFiles" class="file-grid-preview"></div>
+      </div>
+
+      <!-- PROGRESS BAR UPLOAD -->
+      <div id="uploadProgressBox" class="progress-panel d-none">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:700; color:#1a365d;">
+          <span id="progressStatusLabel">Menyiapkan unggahan...</span>
+          <span id="progressPercentLabel">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBarFill" class="progress-fill"></div>
+        </div>
+        <div id="progressFileLog" class="progress-log"></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; border-top:1px solid #edf2f7; padding-top:10px;">
+        <button type="button" id="btnCancelUpload" onclick="tutupModalUploadFile()" class="btn-secondary">Batal</button>
+        <button type="button" id="btnSubmitFiles" onclick="prosesUploadSemuaFile()" style="background:#2b6cb0; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">
+          Upload File
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    const MAX_FILES_ALLOWED = 10;
+    let cachedFilesList = [];
+    let currentFilteredFiles = [];
+    let selectedUploadFiles = [];
+    let customerMasterCache = [];
+    let currentPageFile = 1;
+    let pageSizeFile = 10;
+    let isUploadingNow = false;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const sess = await window.initProtectedPage('file', { userStripId: 'userStrip' });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        _bindCustomerSuggestFile();
+        await muatDataFiles(true);
+
+        document.getElementById('loadingFileAuth').classList.add('d-none');
+        document.getElementById('pageFileContent').classList.remove('d-none');
+      } catch (err) {
+        document.getElementById('loadingFileAuth').innerHTML = `
+          <div style="font-size:38px; margin-bottom:6px;">⛔</div>
+          <div style="color:#c53030; font-weight:700; font-size:15px;">Akses Ditolak</div>
+          <div style="font-size:12px; color:#4a5568; margin-top:6px;">${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:14px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Kembali ke Menu</a></div>
+        `;
+      }
+    });
+
+    function _bindCustomerSuggestFile() {
+      const custInput = document.getElementById('fileInputCustomer');
+      const suggestBox = document.getElementById('fileCustomerSuggest');
+      if (!custInput || !suggestBox) return;
+
+      custInput.addEventListener('input', () => {
+        const q = custInput.value.trim().toLowerCase();
+        if (!q) { suggestBox.classList.add('d-none'); return; }
+
+        const hits = customerMasterCache.filter((c) =>
+          (c.customer || '').toLowerCase().indexOf(q) !== -1 ||
+          (c.lokasi || '').toLowerCase().indexOf(q) !== -1
+        ).slice(0, 6);
+
+        if (hits.length === 0) {
+          suggestBox.innerHTML = '<div style="padding:8px 10px; font-size:11px; color:#718096; font-style:italic;">Customer baru</div>';
+        } else {
+          suggestBox.innerHTML = hits.map((c) => `
+            <button type="button" class="suggest-item"
+              data-cust="${window.escapeHtml(c.customer)}"
+              data-lok="${window.escapeHtml(c.lokasi || '')}"
+              onclick="pilihCustomerFileAttr(this)">
+              <div style="font-weight:700; color:#2d3748; font-size:12px;">${window.escapeHtml(c.customer)}</div>
+              <div style="font-size:10.5px; color:#718096;">📍 ${window.escapeHtml(c.lokasi || '-')}</div>
+            </button>
+          `).join('');
+        }
+        suggestBox.classList.remove('d-none');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#fileInputCustomer') && !e.target.closest('#fileCustomerSuggest')) {
+          suggestBox.classList.add('d-none');
+        }
+      });
+    }
+
+    function pilihCustomerFileAttr(btn) {
+      document.getElementById('fileInputCustomer').value = btn.getAttribute('data-cust') || '';
+      const lok = btn.getAttribute('data-lok') || '';
+      if (lok) document.getElementById('fileInputLokasi').value = lok;
+      document.getElementById('fileCustomerSuggest').classList.add('d-none');
+    }
+
+    async function muatDataFiles(includeCustomers = false) {
+      const host = document.getElementById('listFileHost');
+      host.innerHTML = '<div style="text-align:center; padding:25px; font-size:12px; color:#718096;"><div class="spinner"></div>Memuat data arsip...</div>';
+
+      try {
+        const res = await window.apiCall('file.list', { keyword: '', includeCustomers: includeCustomers });
+        if (res.customerList) customerMasterCache = res.customerList;
+        cachedFilesList = res.data || [];
+        currentFilteredFiles = cachedFilesList.slice();
+        currentPageFile = 1;
+        renderPaginatedViewFiles();
+      } catch (err) {
+        host.innerHTML = `<div style="text-align:center; padding:20px; font-size:12px; color:#e53e3e;">Gagal memuat: ${window.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function filterDataFile() {
+      const kw = document.getElementById('filterKeywordFile').value.toLowerCase().trim();
+      currentFilteredFiles = cachedFilesList.filter((item) => {
+        if (!kw) return true;
+        return (
+          (item.customer || '').toLowerCase().indexOf(kw) !== -1 ||
+          (item.lokasi || '').toLowerCase().indexOf(kw) !== -1 ||
+          (item.idFile || '').toLowerCase().indexOf(kw) !== -1
+        );
+      });
+      currentPageFile = 1;
+      renderPaginatedViewFiles();
+    }
+
+    function resetFilterFile() {
+      document.getElementById('filterKeywordFile').value = '';
+      currentFilteredFiles = cachedFilesList.slice();
+      currentPageFile = 1;
+      renderPaginatedViewFiles();
+    }
+
+    function gantiPageSizeFile(val) {
+      pageSizeFile = parseInt(val, 10) || 10;
+      currentPageFile = 1;
+      renderPaginatedViewFiles();
+    }
+
+    function prevPageFile() {
+      if (currentPageFile > 1) {
+        currentPageFile--;
+        renderPaginatedViewFiles();
+      }
+    }
+
+    function nextPageFile() {
+      const totalPages = Math.ceil(currentFilteredFiles.length / pageSizeFile) || 1;
+      if (currentPageFile < totalPages) {
+        currentPageFile++;
+        renderPaginatedViewFiles();
+      }
+    }
+
+    function renderPaginatedViewFiles() {
+      const totalItems = currentFilteredFiles.length;
+      const totalPages = Math.ceil(totalItems / pageSizeFile) || 1;
+      if (currentPageFile > totalPages) currentPageFile = totalPages;
+      if (currentPageFile < 1) currentPageFile = 1;
+
+      const startIndex = (currentPageFile - 1) * pageSizeFile;
+      const endIndex = Math.min(startIndex + pageSizeFile, totalItems);
+
+      document.getElementById('pageInfoTextFile').textContent =
+        totalItems === 0 ? '0-0 of 0' : `${startIndex + 1}-${endIndex} of ${totalItems}`;
+
+      const btnPrev = document.getElementById('btnPrevPageFile');
+      const btnNext = document.getElementById('btnNextPageFile');
+      btnPrev.disabled = currentPageFile <= 1;
+      btnPrev.style.opacity = btnPrev.disabled ? '0.5' : '1';
+      btnNext.disabled = currentPageFile >= totalPages || totalItems === 0;
+      btnNext.style.opacity = btnNext.disabled ? '0.5' : '1';
+
+      renderCardsFiles(currentFilteredFiles.slice(startIndex, endIndex));
+    }
+
+    function renderCardsFiles(list) {
+      const host = document.getElementById('listFileHost');
+      if (!list || list.length === 0) {
+        host.innerHTML = `
+          <div style="text-align:center; padding:30px 15px; background:#fff; border:1px solid #edf2f7; border-radius:8px;">
+            <div style="font-size:32px; margin-bottom:6px;">📂</div>
+            <div style="font-weight:700; color:#4a5568; font-size:13px;">Belum Ada Arsip File Dokumen</div>
+            <div style="font-size:11.5px; color:#a0aec0; margin-top:2px;">Klik tombol "Upload Dokumen Baru" di atas untuk menambah arsip.</div>
+          </div>`;
+        return;
+      }
+
+      host.innerHTML = list.map((it) => {
+        const isPdf = it.tipe === 'PDF';
+        const badgeTipe = isPdf ? '<span class="badge-pdf">📄 PDF</span>' : '<span class="badge-jpg">🖼️ JPG</span>';
+        const isAktif = it.status === 1;
+        const statusBadge = isAktif ? '<span class="badge-status-on">● Aktif</span>' : '<span class="badge-status-off">○ Nonaktif</span>';
+
+        return `
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <div style="display:flex; align-items:center; gap:5px;">
+                ${badgeTipe}
+                <code style="font-size:10.5px; font-weight:bold; color:#2b6cb0;">${window.escapeHtml(it.idFile)}</code>
+              </div>
+              <div>${statusBadge}</div>
+            </div>
+            <div style="font-weight:700; color:#2d3748; font-size:12.5px; margin-bottom:2px;">${window.escapeHtml(it.customer)}</div>
+            <div style="font-size:11px; color:#718096; margin-bottom:6px;">📍 Lokasi: ${window.escapeHtml(it.lokasi || '-')}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #edf2f7; padding-top:6px; margin-top:4px;">
+              <a href="${window.escapeHtml(it.linkFile)}" target="_blank" rel="noopener noreferrer" style="background:#ebf8ff; color:#2b6cb0; border:1px solid #bee3f8; font-size:10.5px; font-weight:bold; padding:4px 9px; border-radius:5px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+                🔗 Buka File
+              </a>
+              <button type="button" onclick="toggleStatusFile('${window.escapeHtml(it.idFile)}', ${isAktif ? 0 : 1})" style="background:none; border:none; color:${isAktif ? '#e53e3e' : '#276749'}; font-size:11px; font-weight:bold; cursor:pointer;">
+                ${isAktif ? '🗑️ Nonaktifkan' : '♻️ Aktifkan'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function toggleStatusFile(idFile, statusBaru) {
+      const aksiText = statusBaru === 0 ? 'menonaktifkan' : 'mengaktifkan kembali';
+      const confirmRes = await Swal.fire({
+        title: 'Konfirmasi',
+        text: `Apakah Anda yakin ingin ${aksiText} file ini?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Lanjutkan',
+        cancelButtonText: 'Batal'
+      });
+      if (!confirmRes.isConfirmed) return;
+
+      Swal.fire({ title: 'Memproses...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        await window.apiCall('file.toggleStatus', { idFile: idFile, statusBaru: statusBaru });
+        Swal.close();
+        await muatDataFiles(false);
+      } catch (err) {
+        Swal.fire('Gagal', err.message, 'error');
+      }
+    }
+
+    function readPdfAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePilihMultiFile(input) {
+      if (!input.files || input.files.length === 0) return;
+      const files = Array.from(input.files);
+
+      if (selectedUploadFiles.length + files.length > MAX_FILES_ALLOWED) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Batas File Terlampaui',
+          text: `Maksimal ${MAX_FILES_ALLOWED} file sekaligus. Saat ini sudah ada ${selectedUploadFiles.length} file dipilih.`
+        });
+        input.value = '';
+        return;
+      }
+
+      Swal.fire({
+        title: 'Memproses File...',
+        text: 'Mengompresi gambar & menyiapkan dokumen...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        for (const file of files) {
+          if (selectedUploadFiles.length >= MAX_FILES_ALLOWED) break;
+          const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+          if (isPdf) {
+            if (file.size > 5 * 1024 * 1024) {
+              await Swal.fire('File Terlalu Besar', `PDF "${file.name}" melebihi batas 5 MB.`, 'error');
+              continue;
+            }
+            const b64 = await readPdfAsBase64(file);
+            selectedUploadFiles.push({
+              fileName: file.name,
+              mimeType: 'application/pdf',
+              base64: b64,
+              isPdf: true
+            });
+          } else {
+            const compressedB64 = await window.compressImageFile(file, 1600, 0.74);
+            selectedUploadFiles.push({
+              fileName: file.name.replace(/\.[^/.]+$/, '') + '.jpg',
+              mimeType: 'image/jpeg',
+              base64: compressedB64,
+              isPdf: false
+            });
+          }
+        }
+        Swal.close();
+        renderGridPreviewFiles();
+      } catch (err) {
+        Swal.fire('Gagal Proses File', err.message, 'error');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function renderGridPreviewFiles() {
+      const grid = document.getElementById('gridPreviewFiles');
+      grid.innerHTML = '';
+      document.getElementById('labelFileCount').textContent = `(${selectedUploadFiles.length}/${MAX_FILES_ALLOWED} File)`;
+
+      selectedUploadFiles.forEach((f, idx) => {
+        const box = document.createElement('div');
+        box.className = 'file-thumb-box';
+        if (f.isPdf) {
+          box.innerHTML = `
+            <div class="pdf-icon-box">
+              <span style="font-size:22px;">📄</span>
+              <span style="font-size:9px; word-break:break-all; max-height:26px; overflow:hidden;">${window.escapeHtml(f.fileName)}</span>
+            </div>
+            <button type="button" class="btn-remove-file" onclick="hapusFileAntrian(${idx})">✖</button>`;
+        } else {
+          box.innerHTML = `
+            <img src="${f.base64}">
+            <button type="button" class="btn-remove-file" onclick="hapusFileAntrian(${idx})">✖</button>`;
+        }
+        grid.appendChild(box);
+      });
+    }
+
+    function hapusFileAntrian(index) {
+      if (isUploadingNow) return;
+      selectedUploadFiles.splice(index, 1);
+      renderGridPreviewFiles();
+    }
+
+    function resetProgressUi() {
+      document.getElementById('uploadProgressBox').classList.add('d-none');
+      document.getElementById('progressBarFill').style.width = '0%';
+      document.getElementById('progressPercentLabel').textContent = '0%';
+      document.getElementById('progressStatusLabel').textContent = 'Menyiapkan unggahan...';
+      document.getElementById('progressFileLog').innerHTML = '';
+    }
+
+    function bukaModalUploadFile() {
+      if (isUploadingNow) return;
+      document.getElementById('fileInputCustomer').value = '';
+      document.getElementById('fileInputLokasi').value = '';
+      selectedUploadFiles = [];
+      renderGridPreviewFiles();
+      resetProgressUi();
+      document.getElementById('modalUploadFile').classList.remove('d-none');
+    }
+
+    function tutupModalUploadFile() {
+      if (isUploadingNow) return;
+      document.getElementById('modalUploadFile').classList.add('d-none');
+    }
+
+    function setUploadBusyState(busy) {
+      isUploadingNow = busy;
+      document.getElementById('btnSubmitFiles').disabled = busy;
+      document.getElementById('btnCancelUpload').disabled = busy;
+      document.getElementById('btnCloseModalX').disabled = busy;
+      document.getElementById('inputDokumenPicker').disabled = busy;
+    }
+
+    async function prosesUploadSemuaFile() {
+      const cust = document.getElementById('fileInputCustomer').value.trim();
+      const lok = document.getElementById('fileInputLokasi').value.trim();
+
+      if (!cust) return Swal.fire('Perhatian', 'Nama Customer / Proyek wajib diisi.', 'warning');
+      if (selectedUploadFiles.length === 0) return Swal.fire('Perhatian', 'Pilih minimal 1 file untuk diunggah.', 'warning');
+
+      setUploadBusyState(true);
+      const total = selectedUploadFiles.length;
+      const progressBox = document.getElementById('uploadProgressBox');
+      const fillEl = document.getElementById('progressBarFill');
+      const pctEl = document.getElementById('progressPercentLabel');
+      const statusEl = document.getElementById('progressStatusLabel');
+      const logEl = document.getElementById('progressFileLog');
+
+      progressBox.classList.remove('d-none');
+      logEl.innerHTML = '';
+      fillEl.style.width = '0%';
+      pctEl.textContent = '0%';
+
+      const failedFiles = [];
+      let successCount = 0;
+
+      for (let i = 0; i < total; i++) {
+        const fileItem = selectedUploadFiles[i];
+        statusEl.textContent = `Mengunggah ${i + 1} dari ${total}: ${fileItem.fileName}`;
+
+        try {
+          await window.apiCall('file.uploadSingle', {
+            customer: cust,
+            lokasi: lok,
+            file: fileItem
+          });
+          successCount++;
+          logEl.innerHTML += `<div style="color:#22543d;">✅ ${window.escapeHtml(fileItem.fileName)} (Berhasil)</div>`;
+        } catch (err) {
+          failedFiles.push(fileItem);
+          logEl.innerHTML += `<div style="color:#c53030;">❌ ${window.escapeHtml(fileItem.fileName)}: ${window.escapeHtml(err.message)}</div>`;
+        }
+
+        const pct = Math.round(((i + 1) / total) * 100);
+        fillEl.style.width = `${pct}%`;
+        pctEl.textContent = `${pct}%`;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      statusEl.textContent = `Selesai: ${successCount} berhasil, ${failedFiles.length} gagal.`;
+      setUploadBusyState(false);
+
+      if (failedFiles.length === 0) {
+        tutupModalUploadFile();
+        await Swal.fire({
+          icon: 'success',
+          title: 'Berhasil Diunggah!',
+          text: `${successCount} file telah tersimpan ke arsip.`,
+          timer: 1600,
+          showConfirmButton: false
+        });
+        await muatDataFiles(false);
+      } else {
+        selectedUploadFiles = failedFiles;
+        renderGridPreviewFiles();
+        await muatDataFiles(false);
+        Swal.fire(
+          'Sebagian File Gagal',
+          `${successCount} file berhasil disimpan. ${failedFiles.length} file yang gagal masih ada di antrean—Anda bisa klik Upload File untuk mencoba ulang.`,
+          'warning'
+        );
+      }
+    }
+  </script>
+</body>
+</html>

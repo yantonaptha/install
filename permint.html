@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Permintaan Kerja Proyek - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Chemical System</div>
+      </div>
+
+      <div id="userStrip" class="user-strip d-none"></div>
+
+      <div id="loadingPermint" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Menghubungkan ke Sistem...</div>
+      </div>
+
+      <!-- ANTREAN PENDING SWITCHER (UNTUK SUPERVISOR LEVEL 2+) -->
+      <div id="pendingReviewBox" class="d-none" style="background:#fffaf0; border:1.5px solid #fbd38d; padding:12px; border-radius:10px; margin-bottom:14px;">
+        <label class="form-label" for="selectPendingReview" style="color:#975a16;">⏳ ANTREAN MENUNGGU APPROVAL SUPERVISOR:</label>
+        <select id="selectPendingReview" class="form-select" onchange="onSelectPendingReview()">
+          <option value="">-- Pilih Permintaan Pending untuk Review &amp; TTD --</option>
+        </select>
+      </div>
+
+      <div id="contentPermint" class="d-none">
+        <div class="header-title" id="pageMainTitle">PERMINTAAN KERJA PROYEK</div>
+        <div class="header-subtitle" id="pageSubTitle">Lengkapi detail proyek &amp; daftar kebutuhan alat di bawah</div>
+
+        <div class="profile-card" id="userProfileCard"></div>
+
+        <!-- 1. JENIS PEKERJAAN (3-IN-1) -->
+        <div class="form-group" style="background:#f0fff4; border:1.5px solid #9ae6b4; padding:10px 12px; border-radius:8px;">
+          <label class="form-label" for="selectJenisPekerjaan" style="color:#22543d;">📌 JENIS PERMOHONAN KERJA:</label>
+          <select id="selectJenisPekerjaan" class="form-select" onchange="onJenisPekerjaanChanged()" style="font-weight:bold; color:#22543d;">
+            <option value="Pasang Baru" selected>🟢 Pasang Baru (Instalasi Baru / Penambahan)</option>
+            <option value="Penggantian">🔄 Penggantian (Ganti Unit / Sparepart)</option>
+            <option value="Pengambilan">🔴 Pengambilan (Penarikan / Pembongkaran Alat)</option>
+          </select>
+        </div>
+
+        <!-- 2. CUSTOMER INPUT -->
+        <div class="form-group" style="position:relative;">
+          <label class="form-label" for="inputCustomer">Untuk (Nama Customer / Proyek):</label>
+          <div style="position:relative;">
+            <input type="text" id="inputCustomer" class="form-input" placeholder="Ketik nama customer / proyek..." autocomplete="off" style="font-weight:bold; padding-left:32px;">
+            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:14px;">🏢</span>
+          </div>
+          <div id="customer_suggest" class="suggest-box d-none"></div>
+        </div>
+
+        <!-- 3. PIC CUSTOMER (KHUSUS PENGAMBILAN) -->
+        <div class="form-group d-none" id="groupPicCustomer" style="background:#fffaf0; border:1px solid #feebc8; padding:10px; border-radius:8px;">
+          <label class="form-label" for="inputPicCustomer" style="color:#7b341e;">👤 Ditujukan Kepada Yth. (UP. Nama PIC Customer):</label>
+          <input type="text" id="inputPicCustomer" class="form-input" placeholder="Contoh: Bapak Budi / Site Manager">
+          <div style="font-size:11px; color:#7b341e; margin-top:3px;"><i>*Nama ini dicetak pada bagian 'Kepada Yth. UP...' di surat penarikan.</i></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputTglInstal" id="lblTgl">Tanggal Rencana Pelaksanaan:</label>
+          <input type="date" id="inputTglInstal" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputLokasi">Informasi Lokasi Proyek / Pabrik:</label>
+          <textarea id="inputLokasi" class="form-textarea" rows="2" placeholder="Contoh: Kawasan Industri Cikao, Purwakarta"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputAdditive">Jenis Additive Kimia:</label>
+          <input type="text" id="inputAdditive" class="form-input" placeholder="Contoh: NAPTHA RD 21">
+        </div>
+
+        <!-- 4. TABEL DAFTAR PERALATAN -->
+        <div style="margin-top:16px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+          <label class="form-label" style="margin-bottom:0;">📦 DAFTAR PERALATAN:</label>
+          <button type="button" onclick="tambahBarisAlat()" class="btn-secondary" style="padding:4px 9px; font-size:11px; color:#2b6cb0;">
+            + Tambah Baris
+          </button>
+        </div>
+
+        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:visible; margin-bottom:14px;">
+          <table class="data-table" id="tableItems">
+            <thead>
+              <tr>
+                <th>Peralatan (Kode / Nama)</th>
+                <th style="width:65px; text-align:center;">Qty</th>
+                <th style="width:72px; text-align:center;">Satuan</th>
+                <th style="width:30px; text-align:center;">#</th>
+              </tr>
+            </thead>
+            <tbody id="tableItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputCatatan" id="lblCatatan">Catatan / Alasan Keperluan:</label>
+          <textarea id="inputCatatan" class="form-textarea" rows="2" placeholder="Tuliskan alasan keperluan atau catatan teknis..."></textarea>
+        </div>
+
+        <!-- 5. TTD DIGITAL + OPSI TTD BASAH -->
+        <div class="form-group">
+          <label class="form-label" id="lblTtd">Tanda Tangan Digital Pemohon (Hormat Kami):</label>
+          <div class="signature-wrapper">
+            <canvas id="sigCanvas" class="sigPad"></canvas>
+            <div class="signature-hint" id="sigHint">Goreskan Tanda Tangan di Sini</div>
+          </div>
+          <div class="sig-controls">
+            <label class="sig-skip-label">
+              <input type="checkbox" id="chkSkipTtdPermint"> Lewati TTD Digital (Cetak Kosong / TTD Basah)
+            </label>
+            <button type="button" class="btn-clear" onclick="sigPadPermint && sigPadPermint.clear()">✖ Hapus TTD</button>
+          </div>
+        </div>
+
+        <button type="button" id="btnSubmitPermint" class="btn-submit" onclick="prosesKirimPermintaan()">
+          Kirim Permohonan
+        </button>
+      </div>
+
+      <!-- STATE SUKSES -->
+      <div id="successPermint" class="d-none" style="text-align:center; padding:10px 0;">
+        <div style="font-size:46px; color:#38a169; margin-bottom:8px;">✓</div>
+        <div class="header-title" id="suksesTitle">Permohonan Terkirim!</div>
+        <div class="header-subtitle" style="margin-bottom:14px;">Data telah disimpan ke sistem</div>
+        <div id="ringkasanHasil" style="background:#f7fafc; padding:13px; border-radius:8px; font-size:12px; line-height:1.7; border:1px solid #edf2f7; text-align:left; color:#4a5568;"></div>
+        <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <a href="permint.html" class="btn-secondary">➕ Buat / Review Lagi</a>
+          <a href="print.html" class="btn-secondary">🖨️ Buka Halaman Cetak</a>
+          <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let currentUser = null;
+    let userPerms = {};
+    let masterAlatList = [];
+    let customerList = [];
+    let activeReviewId = '';
+    let sigPadPermint = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      activeReviewId = window.getQueryParam('reviewId').trim();
+      try {
+        const sess = await window.initProtectedPage('permintaan', {
+          userStripId: 'userStrip',
+          preserveParams: ['reviewId']
+        });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        const initRes = await window.apiCall('permintaan.getInitData', { reviewId: activeReviewId });
+        currentUser = initRes.user;
+        userPerms = initRes.permissions || {};
+        masterAlatList = initRes.alatList || [];
+        customerList = initRes.customerList || [];
+
+        _bindGlobalEvents();
+
+        if (activeReviewId && initRes.reviewDetail) {
+          setupReviewMode(initRes.reviewDetail);
+          return;
+        }
+
+        // Jika Level 2+ dan punya antrean pending, tampilkan dropdown review
+        const pendingList = initRes.pendingList || [];
+        if (userPerms.canApprovePermintaan && pendingList.length > 0) {
+          const sel = document.getElementById('selectPendingReview');
+          sel.innerHTML = '<option value="">-- Pilih Permintaan Pending untuk Review &amp; TTD --</option>' +
+            pendingList.map((p) => `<option value="${window.escapeHtml(p.id)}">${window.escapeHtml(p.customer)} [${window.escapeHtml(p.jenisPekerjaan)}] - ${window.escapeHtml(p.marketingNama)}</option>`).join('');
+          document.getElementById('pendingReviewBox').classList.remove('d-none');
+        }
+
+        if (userPerms.canCreatePermintaan) {
+          setupMarketingMode();
+        } else {
+          // Maintenance Level 2 hanya bisa review pending
+          document.getElementById('loadingPermint').classList.add('d-none');
+          if (pendingList.length === 0) {
+            document.getElementById('loadingPermint').classList.remove('d-none');
+            document.getElementById('loadingPermint').innerHTML = `
+              <div style="font-size:40px; margin-bottom:8px;">✅</div>
+              <div style="font-weight:700; color:#276749;">Tidak Ada Antrean Menunggu Review</div>
+              <div style="font-size:12px; color:#718096; margin-top:4px;">Semua permohonan instalasi telah diproses.</div>
+              <div style="margin-top:14px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Kembali ke Menu</a></div>
+            `;
+          }
+        }
+      } catch (err) {
+        document.getElementById('loadingPermint').innerHTML = `
+          <div style="font-size:36px; margin-bottom:6px;">⚠️</div>
+          <div style="color:#c53030; font-weight:700; font-size:15px;">Gagal Memuat Halaman</div>
+          <div style="font-size:12px; color:#4a5568; margin-top:6px;">${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:14px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Kembali ke Menu</a></div>
+        `;
+      }
+    });
+
+    async function onSelectPendingReview() {
+      const id = document.getElementById('selectPendingReview').value;
+      if (!id) return;
+      Swal.fire({ title: 'Memuat Detail...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await window.apiCall('permintaan.getDetailForReview', { idPermintaan: id });
+        Swal.close();
+        activeReviewId = id;
+        setupReviewMode(res.detail);
+      } catch (err) {
+        Swal.fire('Gagal', err.message, 'error');
+      }
+    }
+
+    function _bindGlobalEvents() {
+      const custInput = document.getElementById('inputCustomer');
+      if (custInput) {
+        custInput.addEventListener('input', () => _suggestCustomer());
+        custInput.addEventListener('focus', () => _suggestCustomer());
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#inputCustomer') && !e.target.closest('#customer_suggest')) {
+          document.getElementById('customer_suggest').classList.add('d-none');
+        }
+        if (!e.target.closest('.item-nama') && !e.target.closest('.item-suggest-host')) {
+          document.querySelectorAll('.item-suggest-host').forEach((el) => el.classList.add('d-none'));
+        }
+      });
+    }
+
+    function ensureSigPadInit() {
+      if (!sigPadPermint) {
+        sigPadPermint = window.createResilientSignaturePad({
+          canvasId: 'sigCanvas',
+          hintId: 'sigHint',
+          skipCheckboxId: 'chkSkipTtdPermint',
+          defaultHint: 'Goreskan Tanda Tangan di Sini'
+        });
+      } else {
+        sigPadPermint.refreshSize();
+      }
+    }
+
+    function onJenisPekerjaanChanged() {
+      const jenis = document.getElementById('selectJenisPekerjaan').value;
+      const groupPic = document.getElementById('groupPicCustomer');
+      const custInput = document.getElementById('inputCustomer');
+
+      if (jenis === 'Pengambilan') {
+        document.getElementById('pageMainTitle').textContent = 'PERMINTAAN PENGAMBILAN ALAT';
+        document.getElementById('pageSubTitle').textContent = 'Surat resmi pemberitahuan penarikan alat kepada customer';
+        groupPic.classList.remove('d-none');
+        document.getElementById('lblCatatan').textContent = 'Alasan Penarikan Alat:';
+        document.getElementById('inputCatatan').placeholder = 'Contoh: Proyek selesai';
+        if (!activeReviewId && custInput.value.trim()) {
+          muatSaldoAsetOtomatis(custInput.value.trim(), document.getElementById('inputLokasi').value.trim());
+        }
+      } else if (jenis === 'Penggantian') {
+        document.getElementById('pageMainTitle').textContent = 'PERMINTAAN GANTI ALAT PROYEK';
+        document.getElementById('pageSubTitle').textContent = 'Permohonan penggantian unit atau sparepart rusak';
+        groupPic.classList.add('d-none');
+        document.getElementById('lblCatatan').textContent = 'Alasan Penggantian Unit:';
+        document.getElementById('inputCatatan').placeholder = 'Contoh: Pompa no. 2 perlu diganti';
+      } else {
+        document.getElementById('pageMainTitle').textContent = 'PERMINTAAN INSTAL ALAT DI PROYEK';
+        document.getElementById('pageSubTitle').textContent = 'Lengkapi detail proyek & daftar kebutuhan alat di bawah';
+        groupPic.classList.add('d-none');
+        document.getElementById('lblCatatan').textContent = 'Catatan / Alasan Keperluan:';
+        document.getElementById('inputCatatan').placeholder = 'Tuliskan spesifikasi khusus jika ada...';
+      }
+    }
+
+    function _suggestCustomer() {
+      if (activeReviewId) return;
+      const input = document.getElementById('inputCustomer');
+      const host = document.getElementById('customer_suggest');
+      const q = input.value.trim().toLowerCase();
+      if (!q) { host.classList.add('d-none'); return; }
+
+      const hits = customerList.filter((c) =>
+        (c.customer || '').toLowerCase().indexOf(q) !== -1 ||
+        (c.lokasi || '').toLowerCase().indexOf(q) !== -1
+      ).slice(0, 8);
+
+      if (hits.length === 0) {
+        host.innerHTML = '<div style="padding:9px 12px; font-size:11.5px; color:#718096; font-style:italic;">Customer baru</div>';
+      } else {
+        host.innerHTML = hits.map((c) => `
+          <button type="button" class="suggest-item"
+            data-cust="${window.escapeHtml(c.customer)}"
+            data-lok="${window.escapeHtml(c.lokasi || '')}"
+            data-add="${window.escapeHtml(c.additive || '')}"
+            onclick="pickCustomerFromAttr(this)">
+            <div style="font-weight:700; color:#2d3748; font-size:12.5px;">${window.escapeHtml(c.customer)}</div>
+            <div style="font-size:11px; color:#718096; margin-top:2px;">📍 ${window.escapeHtml(c.lokasi || '-')}</div>
+          </button>
+        `).join('');
+      }
+      host.classList.remove('d-none');
+    }
+
+    function pickCustomerFromAttr(btn) {
+      const cust = btn.getAttribute('data-cust') || '';
+      const lok = btn.getAttribute('data-lok') || '';
+      const add = btn.getAttribute('data-add') || '';
+
+      document.getElementById('inputCustomer').value = cust;
+      if (lok) document.getElementById('inputLokasi').value = lok;
+      if (add) document.getElementById('inputAdditive').value = add;
+      document.getElementById('customer_suggest').classList.add('d-none');
+
+      if (document.getElementById('selectJenisPekerjaan').value === 'Pengambilan') {
+        muatSaldoAsetOtomatis(cust, lok);
+      }
+    }
+
+    async function muatSaldoAsetOtomatis(cust, lok) {
+      Swal.fire({ title: 'Menghitung Saldo Aset...', text: 'Membaca riwayat alat terpasang...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await window.apiCall('permintaan.getSaldoAset', { customer: cust, lokasi: lok });
+        Swal.close();
+        const tbody = document.getElementById('tableItemsBody');
+        tbody.innerHTML = '';
+        const items = res.items || [];
+        if (items.length === 0) {
+          Swal.fire('Info Saldo Aset', 'Belum ada saldo aset tercatat di lokasi ini. Anda dapat menambah item manual.', 'info');
+          tambahBarisAlat();
+        } else {
+          items.forEach((it) => tambahBarisAlat(it.namaAlat, it.qty, it.satuan));
+        }
+      } catch (err) {
+        Swal.close();
+      }
+    }
+
+    function suggestAlat(inputEl) {
+      const host = inputEl.parentElement.querySelector('.item-suggest-host');
+      if (!host) return;
+      document.querySelectorAll('.item-suggest-host').forEach((el) => {
+        if (el !== host) el.classList.add('d-none');
+      });
+
+      const q = inputEl.value.trim().toLowerCase();
+      if (!q) { host.classList.add('d-none'); return; }
+
+      const hits = masterAlatList.filter((b) =>
+        (b.nama || '').toLowerCase().indexOf(q) !== -1 ||
+        (b.kodeAlat || '').toLowerCase().indexOf(q) !== -1
+      ).slice(0, 8);
+
+      if (hits.length === 0) {
+        host.innerHTML = '<div style="padding:9px 12px; font-size:11.5px; color:#718096; font-style:italic;">Item baru</div>';
+      } else {
+        host.innerHTML = hits.map((b) => `
+          <button type="button" class="suggest-item"
+            data-nama="${window.escapeHtml(b.nama)}"
+            data-sat="${window.escapeHtml(b.satuanStandar)}"
+            onclick="pickAlatFromAttr(this)">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+              <span style="font-family:monospace; font-weight:700; color:#2b6cb0; font-size:12px;">${window.escapeHtml(b.kodeAlat || 'ALT')}</span>
+              <span style="background:#e6fffa; color:#234e52; font-size:10px; font-weight:700; padding:2px 8px; border-radius:12px; border:1px solid #b2f5ea;">${window.escapeHtml(b.satuanStandar)}</span>
+            </div>
+            <div style="font-weight:700; color:#1a202c; font-size:12.5px; text-transform:uppercase;">${window.escapeHtml(b.nama)}</div>
+          </button>
+        `).join('');
+      }
+      host.classList.remove('d-none');
+    }
+
+    function pickAlatFromAttr(btnEl) {
+      const nama = btnEl.getAttribute('data-nama') || '';
+      const satuan = btnEl.getAttribute('data-sat') || 'BUAH';
+      const cell = btnEl.closest('td');
+      const row = cell.closest('tr');
+      cell.querySelector('.item-nama').value = nama;
+      row.querySelector('.item-satuan').value = satuan;
+      cell.querySelector('.item-suggest-host').classList.add('d-none');
+      row.querySelector('.item-qty').focus();
+    }
+
+    function tambahBarisAlat(nama = '', qty = 1, satuan = '') {
+      const tbody = document.getElementById('tableItemsBody');
+      const row = document.createElement('tr');
+
+      let cleanNama = String(nama || '').trim().toUpperCase();
+      let cleanSatuan = String(satuan || '').trim().toUpperCase();
+      if (!cleanSatuan && cleanNama) {
+        const match = masterAlatList.find((a) => a.nama.toUpperCase() === cleanNama || a.kodeAlat.toUpperCase() === cleanNama);
+        if (match) {
+          cleanNama = match.nama;
+          cleanSatuan = match.satuanStandar;
+        }
+      }
+      if (!cleanSatuan) cleanSatuan = 'BUAH';
+
+      row.innerHTML = `
+        <td style="position:relative;">
+          <div style="position:relative;">
+            <input type="text" class="form-input item-nama" value="${window.escapeHtml(cleanNama)}" placeholder="Ketik kode / nama alat..." autocomplete="off" oninput="suggestAlat(this)" onfocus="suggestAlat(this)" style="padding:6px; font-size:12px; text-transform:uppercase; font-weight:600;">
+            <div class="suggest-box item-suggest-host d-none"></div>
+          </div>
+        </td>
+        <td><input type="number" class="form-input item-qty" value="${window.escapeHtml(qty)}" min="0.1" step="any" style="padding:6px; font-size:12px; text-align:center;"></td>
+        <td><input type="text" class="form-input item-satuan" value="${window.escapeHtml(cleanSatuan)}" placeholder="BUAH" style="padding:6px; font-size:11px; text-transform:uppercase; text-align:center;"></td>
+        <td style="text-align:center;"><button type="button" onclick="hapusBaris(this)" style="background:none; border:none; color:#e53e3e; cursor:pointer; font-size:14px;">🗑️</button></td>
+      `;
+      tbody.appendChild(row);
+    }
+
+    function hapusBaris(btn) {
+      const tbody = document.getElementById('tableItemsBody');
+      if (tbody.children.length <= 1) {
+        return Swal.fire('Perhatian', 'Daftar peralatan minimal memiliki 1 baris item.', 'warning');
+      }
+      btn.closest('tr').remove();
+    }
+
+    function setupMarketingMode() {
+      document.getElementById('userProfileCard').innerHTML = `
+        <div>👤 <b>Pengguna:</b> ${window.escapeHtml(currentUser.nama)}</div>
+        <div>🆔 <b>NIK / Divisi:</b> ${window.escapeHtml(currentUser.nik)} (${window.escapeHtml(currentUser.divisi)})</div>
+        <div>📌 <b>Level Akses:</b> ${window.escapeHtml(currentUser.role)}</div>
+      `;
+
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('inputTglInstal').value = today;
+
+      document.getElementById('tableItemsBody').innerHTML = '';
+      tambahBarisAlat('POMPA', 2, 'BUAH');
+      tambahBarisAlat('INSTALASI LISTRIK', 1, 'SET');
+      tambahBarisAlat('SELANG BENANG 3/4', 1, 'ROLL');
+
+      document.getElementById('loadingPermint').classList.add('d-none');
+      document.getElementById('contentPermint').classList.remove('d-none');
+      requestAnimationFrame(() => ensureSigPadInit());
+    }
+
+    function setupReviewMode(detail) {
+      if (!userPerms.canApprovePermintaan) {
+        document.getElementById('loadingPermint').innerHTML = `
+          <div style="text-align:center; padding:25px 10px;">
+            <div style="font-size:46px; margin-bottom:10px;">⛔</div>
+            <div style="color:#c53030; font-weight:bold; font-size:16px;">Akses Persetujuan Ditolak</div>
+            <div style="font-size:12.5px; color:#4a5568; margin-top:8px;">Wewenang persetujuan ada pada Supervisor (Level 2+).</div>
+          </div>`;
+        return;
+      }
+
+      const status = String(detail.status || '').trim();
+      if (status !== 'Pending') {
+        document.getElementById('loadingPermint').classList.remove('d-none');
+        document.getElementById('contentPermint').classList.add('d-none');
+        document.getElementById('loadingPermint').innerHTML = `
+          <div style="text-align:center; padding:20px 0;">
+            <div style="font-size:46px; margin-bottom:8px;">✅</div>
+            <div style="color:#276749; font-weight:bold; font-size:17px;">Dokumen Sudah ${window.escapeHtml(status)}</div>
+            <div style="font-size:12px; color:#4a5568; margin-top:6px;">ID <code>${window.escapeHtml(detail.id)}</code> telah diproses oleh <b>${window.escapeHtml(detail.picMaintNama || 'Maintenance')}</b>.</div>
+            <div style="margin-top:16px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              ${detail.linkPdf && detail.linkPdf !== '-' ? `<a href="${window.escapeHtml(detail.linkPdf)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="background:#2b6cb0; color:#fff; border-color:#2b6cb0;">📄 Buka PDF Resmi</a>` : ''}
+              <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (detail.jenisPekerjaan) {
+        document.getElementById('selectJenisPekerjaan').value = detail.jenisPekerjaan;
+      }
+      if (detail.picCustomer && detail.picCustomer !== '-') {
+        document.getElementById('inputPicCustomer').value = detail.picCustomer;
+      }
+      onJenisPekerjaanChanged();
+
+      document.getElementById('selectJenisPekerjaan').disabled = true;
+      document.getElementById('inputCustomer').value = detail.customerProyek;
+      document.getElementById('inputLokasi').value = detail.lokasiDetail;
+      document.getElementById('inputAdditive').value = detail.jenisAdditive;
+      document.getElementById('inputTglInstal').value = detail.tglInstalasi ? detail.tglInstalasi.split('-').reverse().join('-') : '';
+
+      document.getElementById('inputCustomer').disabled = true;
+      document.getElementById('inputPicCustomer').disabled = true;
+      document.getElementById('inputLokasi').disabled = true;
+      document.getElementById('inputAdditive').disabled = true;
+      document.getElementById('inputTglInstal').disabled = true;
+
+      document.getElementById('userProfileCard').innerHTML = `
+        <div>🆔 <b>No. Dokumen:</b> <code>${window.escapeHtml(detail.id)}</code></div>
+        <div>📌 <b>Tipe Permohonan:</b> <b>${window.escapeHtml(detail.jenisPekerjaan || 'Pasang Baru')}</b></div>
+        <div>👤 <b>Marketing Pemohon:</b> ${window.escapeHtml(detail.marketingNama)} (${window.escapeHtml(detail.marketingNik)})</div>
+        <div>📅 <b>Tgl Pengajuan:</b> ${window.escapeHtml(detail.waktuPengajuan)}</div>
+        <div>✍️ <b>Penyetujui (Anda):</b> ${window.escapeHtml(currentUser.nama)}</div>
+      `;
+
+      const tbody = document.getElementById('tableItemsBody');
+      tbody.innerHTML = '';
+      if (detail.items && detail.items.length > 0) {
+        detail.items.forEach((it) => tambahBarisAlat(it.alat, it.qty, it.satuan));
+      } else {
+        tambahBarisAlat();
+      }
+
+      document.getElementById('lblCatatan').textContent = 'Catatan Teknis / Rekomendasi Maintenance:';
+      document.getElementById('inputCatatan').value = detail.catatanMaint || '';
+      document.getElementById('lblTtd').innerHTML = '✍️ <b>Tanda Tangan Digital Verifikasi Maintenance:</b>';
+      const btn = document.getElementById('btnSubmitPermint');
+      btn.textContent = '✍️ Setujui & Terbitkan Surat Izin';
+      btn.style.backgroundColor = '#276749';
+
+      document.getElementById('loadingPermint').classList.add('d-none');
+      document.getElementById('contentPermint').classList.remove('d-none');
+      requestAnimationFrame(() => ensureSigPadInit());
+    }
+
+    async function prosesKirimPermintaan() {
+      const jenis = document.getElementById('selectJenisPekerjaan').value;
+      const customer = document.getElementById('inputCustomer').value.trim();
+      const picCustomer = document.getElementById('inputPicCustomer').value.trim();
+      const tglInstal = document.getElementById('inputTglInstal').value;
+      const lokasi = document.getElementById('inputLokasi').value.trim();
+      const additive = document.getElementById('inputAdditive').value.trim();
+      const catatan = document.getElementById('inputCatatan').value.trim();
+
+      if (!customer) return Swal.fire('Data Belum Lengkap', 'Nama Customer / Proyek wajib diisi.', 'warning');
+      if (!lokasi) return Swal.fire('Data Belum Lengkap', 'Lokasi Proyek wajib diisi.', 'warning');
+      if (!tglInstal) return Swal.fire('Data Belum Lengkap', 'Tanggal rencana wajib dipilih.', 'warning');
+
+      const items = [];
+      document.querySelectorAll('#tableItemsBody tr').forEach((r) => {
+        const namaAlat = r.querySelector('.item-nama').value.trim();
+        const qty = parseFloat(r.querySelector('.item-qty').value) || 0;
+        const satuan = r.querySelector('.item-satuan').value.trim().toUpperCase() || 'BUAH';
+        if (namaAlat && qty > 0) {
+          items.push({ alat: namaAlat.toUpperCase(), qty: qty, satuan: satuan });
+        }
+      });
+
+      if (items.length === 0) return Swal.fire('Peralatan Kosong', 'Harap masukkan minimal 1 peralatan.', 'warning');
+
+      const skipTtd = sigPadPermint ? sigPadPermint.isSkipped() : false;
+      const ttdData = sigPadPermint ? sigPadPermint.getBase64() : '';
+      if (!skipTtd && !ttdData) {
+        return Swal.fire('Tanda Tangan Kosong', 'Goreskan tanda tangan digital atau centang opsi Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+
+      Swal.fire({ title: 'Sedang Memproses...', text: 'Menyimpan data & memproses surat...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        if (activeReviewId) {
+          const res = await window.apiCall('permintaan.approve', {
+            idPermintaan: activeReviewId,
+            itemsFinal: items,
+            catatanMaint: catatan,
+            skipTtd: skipTtd,
+            ttdMaintBase64: skipTtd ? '-' : ttdData
+          });
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Permintaan Disetujui!',
+            confirmButtonColor: '#276749',
+            confirmButtonText: '📄 Buka Dokumen PDF'
+          }).then((result) => {
+            if (result.isConfirmed && res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener');
+            document.getElementById('contentPermint').classList.add('d-none');
+            document.getElementById('pendingReviewBox').classList.add('d-none');
+            document.getElementById('suksesTitle').textContent = 'Surat Izin Disetujui!';
+            document.getElementById('ringkasanHasil').innerHTML = `
+              <div>🆔 <b>ID Dokumen:</b> <code>${window.escapeHtml(res.idPermintaan)}</code></div>
+              <div>📌 <b>Status:</b> <b style="color:#276749;">${window.escapeHtml(res.finalStatus)}</b></div>
+              ${res.pdfUrl ? `<div>📄 <a href="${window.escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer">Unduh Surat Izin Resmi (PDF)</a></div>` : ''}
+            `;
+            document.getElementById('successPermint').classList.remove('d-none');
+          });
+        } else {
+          const res = await window.apiCall('permintaan.submit', {
+            jenisPekerjaan: jenis,
+            customerProyek: customer,
+            picCustomer: picCustomer,
+            tglInstalasi: tglInstal,
+            lokasiDetail: lokasi,
+            jenisAdditive: additive,
+            items: items,
+            catatan: catatan,
+            skipTtd: skipTtd,
+            ttdBase64: skipTtd ? '-' : ttdData
+          });
+
+          Swal.fire({ icon: 'success', title: 'Permohonan Terkirim!', confirmButtonColor: '#2b6cb0' }).then(() => {
+            document.getElementById('contentPermint').classList.add('d-none');
+            document.getElementById('pendingReviewBox').classList.add('d-none');
+            document.getElementById('ringkasanHasil').innerHTML = `
+              <div>🆔 <b>ID Permintaan:</b> <code>${window.escapeHtml(res.idPermintaan)}</code></div>
+              <div>📌 <b>Tipe:</b> <b>${window.escapeHtml(jenis)}</b></div>
+              <div>🏢 <b>Customer:</b> ${window.escapeHtml(res.customer)}</div>
+              <div>📅 <b>Tgl Rencana:</b> ${window.escapeHtml(res.tglInstal)}</div>
+              <div>📌 <b>Status:</b> <b style="color:#d69e2e;">Menunggu Review Supervisor</b></div>
+            `;
+            document.getElementById('successPermint').classList.remove('d-none');
+          });
+        }
+      } catch (err) {
+        Swal.fire('Gagal Memproses', err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

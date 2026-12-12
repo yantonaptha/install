@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Berita Acara Pengambilan Alat - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Chemical System</div>
+      </div>
+
+      <div id="userStrip" class="user-strip d-none"></div>
+
+      <div id="loadingBongkar" style="text-align:center; padding:30px 0;">
+        <div class="spinner" style="border-top-color:#c53030; border-color:#fed7d7;"></div>
+        <div style="font-size:12px; color:#718096;">Memuat Daftar Perintah Penarikan yang Disetujui...</div>
+      </div>
+
+      <div id="contentBongkar" class="d-none">
+        <div class="header-title" style="color:#9b2c2c;">BERITA ACARA PENGAMBILAN ALAT (BAP BONGKAR)</div>
+        <div class="header-subtitle">Laporan eksekusi penarikan alat sesuai izin yang disetujui</div>
+
+        <div class="form-group" style="background:#fff5f5; border:1.5px solid #feb2b2; padding:12px; border-radius:10px;">
+          <label class="form-label" for="selectProyekBongkar" style="color:#c53030;">🏢 PILIH PERINTAH PENARIKAN (STATUS DISETUJUI):</label>
+          <select id="selectProyekBongkar" class="form-select" onchange="onProyekBongkarDipilih()" style="font-weight:bold; border-color:#fc8181;">
+            <option value="">-- Pilih Perintah Penarikan yang Telah Disetujui --</option>
+          </select>
+        </div>
+
+        <div id="formFieldsBongkar" class="d-none">
+          <div class="profile-card" style="line-height:1.7; background:#fffaf0; border-color:#feebc8; color:#7b341e;">
+            <div>🏢 <b>Customer:</b> <span id="dispBongkarCustomer">-</span></div>
+            <div>📍 <b>Lokasi:</b> <span id="dispBongkarLokasi">-</span></div>
+            <div>🧪 <b>Additive:</b> <span id="dispBongkarAdditive">-</span></div>
+            <div>👤 <b>Marketing Pemohon:</b> <span id="dispBongkarMarketing">-</span></div>
+            <div>🆔 <b>ID Perintah:</b> <code id="dispBongkarIdRef">-</code></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputNoSuratBaBongkar">Nomor Surat Berita Acara Penarikan (BA):</label>
+            <input type="text" id="inputNoSuratBaBongkar" class="form-input" placeholder="Kosongkan untuk nomor otomatis" style="font-weight:bold;">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputTglBongkarFisik">Tanggal Penarikan Fisik di Lapangan:</label>
+            <input type="date" id="inputTglBongkarFisik" class="form-input">
+          </div>
+
+          <div style="margin-top:16px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <label class="form-label" style="margin-bottom:0;">📦 DAFTAR ALAT YANG DITARIK:</label>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" onclick="salinDariPerintahTarik()" class="btn-secondary" style="background:#fff5f5; border-color:#feb2b2; color:#c53030; padding:4px 8px; font-size:11px;">
+                📋 Sesuai Perintah
+              </button>
+              <button type="button" onclick="salinDariSaldoTerpasang()" class="btn-secondary" style="color:#2b6cb0; padding:4px 8px; font-size:11px;">
+                🏢 Saldo Terpasang
+              </button>
+              <button type="button" onclick="tambahBarisBongkar()" class="btn-secondary" style="padding:4px 8px; font-size:11px;">
+                + Tambah
+              </button>
+            </div>
+          </div>
+
+          <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:visible; margin-bottom:14px;">
+            <table class="data-table" id="tableBongkar">
+              <thead>
+                <tr>
+                  <th>Alat &amp; Spek</th>
+                  <th style="width:58px; text-align:center;">Qty</th>
+                  <th style="width:66px; text-align:center;">Satuan</th>
+                  <th>Kondisi Fisik</th>
+                  <th style="width:30px; text-align:center;">#</th>
+                </tr>
+              </thead>
+              <tbody id="tableBongkarBody"></tbody>
+            </table>
+          </div>
+
+          <!-- MULTI-FOTO (MAKS 8) -->
+          <div class="form-group" style="background:#fff5f5; border:1.5px dashed #e53e3e; padding:12px; border-radius:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="form-label" style="color:#c53030; margin-bottom:0;">📸 Foto Dokumentasi Penarikan:</label>
+              <span id="labelFotoCountBongkar" style="font-size:11px; font-weight:700; color:#c53030;">(0/8 Foto)</span>
+            </div>
+            <input type="file" id="inputFotoDocBongkar" accept="image/*" multiple class="form-input" style="background:#fff; padding:6px; font-size:12px;" onchange="handlePilihFotoBongkar(this)">
+            <div style="font-size:11px; color:#742a2a; margin-top:4px;">*Maksimal 8 foto, otomatis dikompres.</div>
+            <div id="gridPreviewBongkar" class="photo-grid"></div>
+          </div>
+
+          <!-- DUAL TTD -->
+          <div style="margin-top:18px; border-top:1.5px dashed #e2e8f0; padding-top:14px;">
+            <div class="header-title" style="font-size:14px; text-align:left; margin-bottom:10px;">✍️ TANDA TANGAN SERAH TERIMA PENARIKAN</div>
+
+            <div class="form-group" style="background:#f7fafc; border:1px solid #e2e8f0; padding:10px; border-radius:8px; margin-bottom:14px;">
+              <label class="form-label">1. Mengetahui (Pihak Customer / Proyek):</label>
+              <input type="text" id="inputBongkarPicCustomerNama" class="form-input" placeholder="Nama Lengkap PIC Customer..." style="margin-bottom:6px;">
+              <input type="text" id="inputBongkarPicCustomerJabatan" class="form-input" placeholder="Jabatan PIC (misal: Site Manager / Spv)..." style="margin-bottom:8px;">
+              <div class="signature-wrapper">
+                <canvas id="sigBongkarCustomer" class="sigPad"></canvas>
+                <div class="signature-hint" id="hintBongkarCustomer">TTD PIC Customer dengan Jari</div>
+              </div>
+              <div class="sig-controls">
+                <label class="sig-skip-label">
+                  <input type="checkbox" id="chkSkipCustBongkar"> Lewati TTD Digital (TTD Basah)
+                </label>
+                <button type="button" class="btn-clear" onclick="padCustomerBongkar && padCustomerBongkar.clear()">✖ Hapus</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">2. Dibuat Oleh (Teknisi PT. Karya Naptha Belide):</label>
+              <div class="signature-wrapper">
+                <canvas id="sigBongkarTeknisi" class="sigPad"></canvas>
+                <div class="signature-hint" id="hintBongkarTeknisi">TTD Teknisi di Sini</div>
+              </div>
+              <div class="sig-controls">
+                <label class="sig-skip-label">
+                  <input type="checkbox" id="chkSkipTekBongkar"> Lewati TTD Digital (TTD Basah)
+                </label>
+                <button type="button" class="btn-clear" onclick="padTeknisiBongkar && padTeknisiBongkar.clear()">✖ Hapus</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="btnSubmitBongkar" class="btn-submit" onclick="prosesKirimLaporanBongkar()" style="background:#9b2c2c;">
+            💾 Terbitkan BAP Pengambilan Alat &amp; Selesai
+          </button>
+        </div>
+      </div>
+
+      <!-- STATE SUKSES -->
+      <div id="successBongkar" class="d-none" style="text-align:center; padding:10px 0;">
+        <div style="font-size:46px; color:#38a169; margin-bottom:8px;">✓</div>
+        <div class="header-title">BAP Pengambilan Alat Terbit!</div>
+        <div class="header-subtitle" style="margin-bottom:14px;">Status proyek diperbarui menjadi <b>Alat Ditarik Kembali</b></div>
+        <div id="bongkarRingkasan" style="background:#f7fafc; padding:13px; border-radius:8px; font-size:12px; line-height:1.7; border:1px solid #edf2f7; text-align:left; color:#4a5568;"></div>
+        <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <a href="bongkar.html" class="btn-secondary">📦 Tarik Proyek Lain</a>
+          <a href="print.html" class="btn-secondary">🖨️ Cetak Dokumen</a>
+          <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let selectedBongkarDetail = null;
+    let arrayFotoBongkar = [];
+    let padCustomerBongkar = null;
+    let padTeknisiBongkar = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const sess = await window.initProtectedPage('bongkar', { userStripId: 'userStrip' });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        const res = await window.apiCall('bongkar.getList', {});
+        const listProyek = res.proyekList || [];
+        const select = document.getElementById('selectProyekBongkar');
+
+        if (listProyek.length === 0) {
+          select.innerHTML = '<option value="">⚠️ Tidak ada permohonan penarikan berstatus Disetujui</option>';
+        } else {
+          select.innerHTML = '<option value="">-- Pilih Perintah Penarikan yang Telah Disetujui --</option>' +
+            listProyek.map((p) => `<option value="${window.escapeHtml(p.idPermintaan)}">${window.escapeHtml(p.customer)} [${window.escapeHtml(p.lokasi)}] (Rencana: ${window.escapeHtml(p.tglRencanaBongkar)})</option>`).join('');
+        }
+
+        document.getElementById('loadingBongkar').classList.add('d-none');
+        document.getElementById('contentBongkar').classList.remove('d-none');
+      } catch (err) {
+        document.getElementById('loadingBongkar').innerHTML = `
+          <div style="color:#c53030; font-weight:700;">⚠️ ${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:12px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a></div>
+        `;
+      }
+    });
+
+    function ensureDualPadsBongkar() {
+      if (!padCustomerBongkar) {
+        padCustomerBongkar = window.createResilientSignaturePad({
+          canvasId: 'sigBongkarCustomer',
+          hintId: 'hintBongkarCustomer',
+          skipCheckboxId: 'chkSkipCustBongkar',
+          defaultHint: 'TTD PIC Customer dengan Jari'
+        });
+      } else {
+        padCustomerBongkar.refreshSize();
+      }
+
+      if (!padTeknisiBongkar) {
+        padTeknisiBongkar = window.createResilientSignaturePad({
+          canvasId: 'sigBongkarTeknisi',
+          hintId: 'hintBongkarTeknisi',
+          skipCheckboxId: 'chkSkipTekBongkar',
+          defaultHint: 'TTD Teknisi di Sini'
+        });
+      } else {
+        padTeknisiBongkar.refreshSize();
+      }
+    }
+
+    async function onProyekBongkarDipilih() {
+      const idPermintaan = document.getElementById('selectProyekBongkar').value;
+      if (!idPermintaan) {
+        document.getElementById('formFieldsBongkar').classList.add('d-none');
+        return;
+      }
+
+      Swal.fire({ title: 'Memuat Data & Rincian Alat...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await window.apiCall('bongkar.getDetail', { idPermintaan: idPermintaan });
+        Swal.close();
+        const detail = res.detail;
+        selectedBongkarDetail = detail;
+
+        document.getElementById('dispBongkarCustomer').textContent = detail.customerProyek;
+        document.getElementById('dispBongkarLokasi').textContent = detail.lokasiDetail;
+        document.getElementById('dispBongkarAdditive').textContent = detail.jenisAdditive;
+        document.getElementById('dispBongkarMarketing').textContent = detail.marketingNama;
+        document.getElementById('dispBongkarIdRef').textContent = detail.idPermintaan;
+        document.getElementById('inputNoSuratBaBongkar').value = detail.saranNoSuratBa || '';
+        document.getElementById('inputTglBongkarFisik').value = new Date().toISOString().split('T')[0];
+
+        salinDariPerintahTarik();
+        document.getElementById('formFieldsBongkar').classList.remove('d-none');
+        requestAnimationFrame(() => ensureDualPadsBongkar());
+      } catch (err) {
+        Swal.fire('Gagal Memuat Detail', err.message, 'error');
+      }
+    }
+
+    function salinDariPerintahTarik() {
+      if (!selectedBongkarDetail) return;
+      const tbody = document.getElementById('tableBongkarBody');
+      tbody.innerHTML = '';
+      const list = selectedBongkarDetail.itemsFromPerintah || [];
+      if (list.length > 0) {
+        list.forEach((it) => tambahBarisBongkar(it.namaAlat, it.qty, it.satuan, it.kondisiAlat || 'Ditarik Baik'));
+      } else {
+        salinDariSaldoTerpasang();
+      }
+    }
+
+    function salinDariSaldoTerpasang() {
+      if (!selectedBongkarDetail) return;
+      const tbody = document.getElementById('tableBongkarBody');
+      tbody.innerHTML = '';
+      const list = selectedBongkarDetail.itemsFromSaldo || [];
+      if (list.length > 0) {
+        list.forEach((it) => tambahBarisBongkar(it.namaAlat, it.qty, it.satuan, 'Ditarik Baik'));
+      } else {
+        tambahBarisBongkar('', 1, 'SET', 'Ditarik Baik');
+      }
+    }
+
+    function tambahBarisBongkar(nama = '', qty = 1, satuan = 'SET', kondisi = 'Ditarik Baik') {
+      const tbody = document.getElementById('tableBongkarBody');
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><input type="text" class="form-input item-bongkar-nama" value="${window.escapeHtml(nama)}" placeholder="Nama alat..." style="padding:6px; font-size:12px; text-transform:uppercase; font-weight:600;"></td>
+        <td><input type="number" class="form-input item-bongkar-qty" value="${window.escapeHtml(qty)}" min="0.1" step="any" style="padding:6px; font-size:12px; text-align:center;"></td>
+        <td><input type="text" class="form-input item-bongkar-satuan" value="${window.escapeHtml(satuan)}" placeholder="SET" style="padding:6px; font-size:11px; text-transform:uppercase; text-align:center;"></td>
+        <td><input type="text" class="form-input item-bongkar-kondisi" value="${window.escapeHtml(kondisi)}" placeholder="Kondisi..." style="padding:6px; font-size:11px;"></td>
+        <td style="text-align:center;"><button type="button" onclick="this.closest('tr').remove()" style="background:none; border:none; color:#e53e3e; cursor:pointer; font-size:14px;">🗑️</button></td>
+      `;
+      tbody.appendChild(row);
+    }
+
+    async function handlePilihFotoBongkar(input) {
+      if (!input.files || input.files.length === 0) return;
+      const files = Array.from(input.files);
+      if (arrayFotoBongkar.length + files.length > 8) {
+        Swal.fire('Batas Foto', `Maksimal 8 foto. Saat ini sudah ada ${arrayFotoBongkar.length} foto.`, 'warning');
+        input.value = '';
+        return;
+      }
+      Swal.fire({ title: 'Mengompres Foto...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        for (const file of files) {
+          if (arrayFotoBongkar.length < 8) {
+            const b64 = await window.compressImageFile(file, 1280, 0.78);
+            arrayFotoBongkar.push(b64);
+          }
+        }
+        Swal.close();
+        renderGridPreviewBongkar();
+      } catch (err) {
+        Swal.fire('Gagal Proses Foto', err.message, 'error');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function renderGridPreviewBongkar() {
+      const grid = document.getElementById('gridPreviewBongkar');
+      grid.innerHTML = '';
+      document.getElementById('labelFotoCountBongkar').textContent = `(${arrayFotoBongkar.length}/8 Foto)`;
+      arrayFotoBongkar.forEach((b64, idx) => {
+        const box = document.createElement('div');
+        box.className = 'photo-thumb-box';
+        box.style.borderColor = '#feb2b2';
+        box.innerHTML = `<img src="${b64}"><button type="button" class="btn-remove-photo" onclick="hapusFotoBongkar(${idx})">✖</button>`;
+        grid.appendChild(box);
+      });
+    }
+
+    function hapusFotoBongkar(idx) {
+      arrayFotoBongkar.splice(idx, 1);
+      renderGridPreviewBongkar();
+    }
+
+    async function prosesKirimLaporanBongkar() {
+      if (!selectedBongkarDetail) return Swal.fire('Perhatian', 'Pilih perintah penarikan terlebih dahulu.', 'warning');
+
+      const noSuratBa = document.getElementById('inputNoSuratBaBongkar').value.trim();
+      const tglBongkarFisik = document.getElementById('inputTglBongkarFisik').value;
+      const picNama = document.getElementById('inputBongkarPicCustomerNama').value.trim();
+      const picJabatan = document.getElementById('inputBongkarPicCustomerJabatan').value.trim();
+
+      if (!tglBongkarFisik) return Swal.fire('Perhatian', 'Tanggal penarikan fisik wajib diisi.', 'warning');
+
+      const itemsBongkar = [];
+      document.querySelectorAll('#tableBongkarBody tr').forEach((r) => {
+        const nama = r.querySelector('.item-bongkar-nama').value.trim();
+        const qty = parseFloat(r.querySelector('.item-bongkar-qty').value) || 0;
+        const satuan = r.querySelector('.item-bongkar-satuan').value.trim().toUpperCase() || 'SET';
+        const kondisi = r.querySelector('.item-bongkar-kondisi').value.trim() || 'Ditarik Baik';
+        if (nama && qty > 0) {
+          itemsBongkar.push({ namaAlat: nama.toUpperCase(), qty: qty, satuan: satuan, kondisiAlat: kondisi, keteranganSpek: '-' });
+        }
+      });
+
+      if (itemsBongkar.length === 0) return Swal.fire('Perhatian', 'Minimal 1 item alat yang ditarik.', 'warning');
+
+      const skipCust = padCustomerBongkar ? padCustomerBongkar.isSkipped() : false;
+      const skipTek = padTeknisiBongkar ? padTeknisiBongkar.isSkipped() : false;
+      const ttdCust = padCustomerBongkar ? padCustomerBongkar.getBase64() : '';
+      const ttdTek = padTeknisiBongkar ? padTeknisiBongkar.getBase64() : '';
+
+      if (!skipCust && (!picNama || !ttdCust)) {
+        return Swal.fire('Perhatian', 'Nama dan TTD PIC Customer wajib diisi, atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+      if (!skipTek && !ttdTek) {
+        return Swal.fire('Perhatian', 'TTD Teknisi Pelaksana wajib dibubuhkan, atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+
+      Swal.fire({ title: 'Menerbitkan BAP Penarikan...', text: 'Menyimpan data & membuat dokumen...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await window.apiCall('bongkar.submit', {
+          idPermintaan: selectedBongkarDetail.idPermintaan,
+          noSuratBa: noSuratBa,
+          tglBongkarFisik: tglBongkarFisik,
+          itemsBongkar: itemsBongkar,
+          fotoArray: arrayFotoBongkar,
+          skipTtdCustomer: skipCust,
+          skipTtdTeknisi: skipTek,
+          ttdCustomerBase64: skipCust ? '-' : ttdCust,
+          ttdTeknisiBase64: skipTek ? '-' : ttdTek,
+          namaCustomerPic: picNama,
+          jabatanCustomerPic: picJabatan
+        });
+
+        Swal.fire({
+          icon: 'success',
+          title: 'BAP Penarikan Terbit!',
+          confirmButtonColor: '#9b2c2c',
+          confirmButtonText: '📄 Buka Dokumen BAP PDF'
+        }).then((result) => {
+          if (result.isConfirmed && res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener');
+          document.getElementById('contentBongkar').classList.add('d-none');
+          document.getElementById('bongkarRingkasan').innerHTML = `
+            <div>🆔 <b>No. BAP Bongkar:</b> <code>${window.escapeHtml(res.idBap)}</code></div>
+            <div>🏢 <b>Customer:</b> ${window.escapeHtml(res.customer)}</div>
+            ${res.pdfUrl ? `<div>📄 <a href="${window.escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer">Unduh BAP Bongkar (PDF)</a></div>` : ''}
+          `;
+          document.getElementById('successBongkar').classList.remove('d-none');
+        });
+      } catch (err) {
+        Swal.fire('Gagal Menyimpan', err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tanda Tangan Berita Acara - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Berita Acara Serah Terima &amp; Penggantian Mandiri</div>
+      </div>
+
+      <div id="waLoading" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Memuat dokumen berita acara...</div>
+      </div>
+
+      <div id="waErrorView" class="d-none" style="text-align:center; padding:20px 10px;">
+        <div style="font-size:44px; margin-bottom:8px;">⚠️</div>
+        <h3 style="color:#c53030; margin-bottom:6px; font-size:17px;">Dokumen Tidak Tersedia</h3>
+        <p id="waErrorMsg" style="font-size:13px; color:#4a5568; line-height:1.5;"></p>
+      </div>
+
+      <div id="waDoneView" class="d-none" style="text-align:center; padding:24px 10px;">
+        <div style="font-size:50px; margin-bottom:10px;">✅</div>
+        <h3 style="color:#276749; font-size:18px; margin-bottom:8px;">Dokumen Sudah Ditandatangani</h3>
+        <p style="font-size:13px; color:#4a5568; line-height:1.6;">
+          Berita Acara No. <code id="doneNoBa">-</code> untuk <b id="doneCustomer">-</b> telah selesai dikirim pada:<br>
+          <span id="doneWaktu" style="display:inline-block; margin-top:8px; background:#edf2f7; padding:5px 12px; border-radius:6px; font-weight:700; color:#2d3748;">-</span>
+        </p>
+      </div>
+
+      <div id="waFormView" class="d-none">
+        <div class="profile-card">
+          <div>🏢 <b>Customer:</b> <span id="waCustomer">-</span></div>
+          <div>📍 <b>Lokasi:</b> <span id="waLokasi">-</span></div>
+          <div>📄 <b>No. Dokumen:</b> <code id="waNoBa">-</code></div>
+        </div>
+
+        <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">Daftar Peralatan:</div>
+        <div style="border:1px solid #cbd5e0; border-radius:8px; overflow:hidden; margin-bottom:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="text-align:center; width:35px;">No</th>
+                <th>Alat</th>
+                <th style="text-align:center; width:90px;">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="waItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Identitas PIC Customer:</label>
+          <input type="text" id="custNama" class="form-input" placeholder="Nama Lengkap Anda..." style="margin-bottom:8px;">
+          <input type="text" id="custJabatan" class="form-input" placeholder="Jabatan (misal: Spv ME / Site Manager)...">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="color:#c05621;">📸 Foto Fisik Unit Terpasang (Opsional):</label>
+          <input type="file" id="custFoto" accept="image/*" class="form-input" style="padding:6px; font-size:12px;" onchange="handleCustomerPhoto(this)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Goreskan Tanda Tangan Anda di Bawah:</label>
+          <div class="signature-wrapper">
+            <canvas id="sigCustomerWa" class="sigPad"></canvas>
+            <div class="signature-hint" id="hintCustomerWa">TTD dengan Jari di Sini</div>
+          </div>
+          <div class="sig-controls">
+            <label class="sig-skip-label">
+              <input type="checkbox" id="chkSkipCustWa"> Lewati TTD Digital (TTD Basah)
+            </label>
+            <button type="button" class="btn-clear" onclick="padCustomerWa && padCustomerWa.clear()">✖ Hapus TTD</button>
+          </div>
+        </div>
+
+        <div style="font-size:10.5px; color:#4a5568; line-height:1.5; background:#f7fafc; border:1px dashed #cbd5e0; padding:8px 10px; border-radius:6px; margin-top:8px; text-align:justify;">
+          🔒 <b>Catatan:</b> Waktu dan titik lokasi direkam secara aman sebagai bukti otentik serah terima dokumen resmi <b>PT KARYA NAPTHA BELIDE</b> sesuai UU ITE No. 11/2008.
+        </div>
+
+        <button type="button" class="btn-submit" style="background:#276749;" onclick="kirimTtdRemote()">
+          💾 Kirim Tanda Tangan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let waToken = '';
+    let base64Foto = '';
+    let lat = '';
+    let long = '';
+    let padCustomerWa = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      waToken = (window.getQueryParam('waSign') || window.getQueryParam('remoteSign')).trim();
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((p) => {
+          lat = p.coords.latitude.toFixed(5);
+          long = p.coords.longitude.toFixed(5);
+        }, () => {});
+      }
+
+      if (!waToken) {
+        tampilkanErrorWa('Link tanda tangan tidak lengkap atau tidak valid.');
+        return;
+      }
+
+      try {
+        const res = await window.apiCall('wa.getDraft', { waToken: waToken }, { token: '', autoRedirectOnAuthError: false });
+        document.getElementById('waLoading').classList.add('d-none');
+
+        if (!res.isWaiting) {
+          document.getElementById('doneNoBa').textContent = res.noSuratBa || '-';
+          document.getElementById('doneCustomer').textContent = res.customerProyek || '-';
+          document.getElementById('doneWaktu').textContent = res.waktuCustomerSign ? (res.waktuCustomerSign + ' WIB') : 'Sudah selesai';
+          document.getElementById('waDoneView').classList.remove('d-none');
+          return;
+        }
+
+        document.getElementById('waCustomer').textContent = res.customerProyek || '-';
+        document.getElementById('waLokasi').textContent = res.lokasiDetail || '-';
+        document.getElementById('waNoBa').textContent = res.noSuratBa || '-';
+
+        const items = res.itemsDetail || [];
+        document.getElementById('waItemsBody').innerHTML = items.map((it, idx) => `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td><b>${window.escapeHtml(it.namaAlat)}</b></td>
+            <td style="text-align:center;">${window.escapeHtml(it.qty)} ${window.escapeHtml(it.satuan)}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('waFormView').classList.remove('d-none');
+        requestAnimationFrame(() => {
+          padCustomerWa = window.createResilientSignaturePad({
+            canvasId: 'sigCustomerWa',
+            hintId: 'hintCustomerWa',
+            skipCheckboxId: 'chkSkipCustWa',
+            defaultHint: 'TTD dengan Jari di Sini'
+          });
+        });
+      } catch (err) {
+        tampilkanErrorWa(err.message);
+      }
+    });
+
+    function tampilkanErrorWa(msg) {
+      document.getElementById('waLoading').classList.add('d-none');
+      document.getElementById('waErrorMsg').textContent = msg;
+      document.getElementById('waErrorView').classList.remove('d-none');
+    }
+
+    async function handleCustomerPhoto(input) {
+      base64Foto = '';
+      if (input.files && input.files[0]) {
+        try {
+          base64Foto = await window.compressImageFile(input.files[0], 1280, 0.78);
+        } catch (err) {
+          Swal.fire('Perhatian', 'Foto gagal dibaca: ' + err.message, 'warning');
+          input.value = '';
+        }
+      }
+    }
+
+    async function kirimTtdRemote() {
+      const nama = document.getElementById('custNama').value.trim();
+      const jabatan = document.getElementById('custJabatan').value.trim();
+      if (!nama || !jabatan) {
+        return Swal.fire('Perhatian', 'Nama Lengkap dan Jabatan wajib diisi.', 'warning');
+      }
+
+      const skipCust = padCustomerWa ? padCustomerWa.isSkipped() : false;
+      const ttdBase64 = padCustomerWa ? padCustomerWa.getBase64() : '';
+      if (!skipCust && !ttdBase64) {
+        return Swal.fire('Perhatian', 'Tanda tangan wajib digoreskan atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+
+      Swal.fire({ title: 'Mengirim Tanda Tangan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await window.apiCall('wa.submitCustomerTtd', {
+          waToken: waToken,
+          namaCustomerPic: nama,
+          jabatanCustomerPic: jabatan,
+          skipTtdCustomer: skipCust,
+          ttdCustomerBase64: skipCust ? '-' : ttdBase64,
+          fotoBase64: base64Foto,
+          gpsLat: lat,
+          gpsLong: long
+        }, { token: '', autoRedirectOnAuthError: false });
+
+        Swal.fire('Berhasil!', 'Tanda tangan Anda telah terkirim. Terima kasih.', 'success').then(() => {
+          document.getElementById('waFormView').classList.add('d-none');
+          document.getElementById('doneNoBa').textContent = document.getElementById('waNoBa').textContent;
+          document.getElementById('doneCustomer').textContent = res.customer || '-';
+          document.getElementById('doneWaktu').textContent = (res.waktu || '-') + ' WIB';
+          document.getElementById('waDoneView').classList.remove('d-none');
+        });
+      } catch (err) {
+        Swal.fire('Gagal', err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

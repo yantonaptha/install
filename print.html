@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Dokumen Resmi - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .doc-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .print-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ebf8ff;
+      border: 1px solid #bee3f8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .paper-sheet {
+      background: #ffffff;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 18px 20px;
+      color: #000000;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+    }
+    .paper-sheet table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .paper-items th,
+    .paper-items td {
+      border: 1.5px solid #000000;
+      padding: 6px 7px;
+      font-size: 12px;
+    }
+    .paper-items th {
+      background: #fafafa;
+      font-weight: 700;
+    }
+    .sign-blank-box {
+      height: 58px;
+    }
+    .sign-img-box {
+      height: 58px;
+      max-width: 135px;
+      object-fit: contain;
+      display: block;
+      margin: 4px auto;
+    }
+
+    /* MODE CETAK A4 BERSIH */
+    @page {
+      size: A4 portrait;
+      margin: 15mm 18mm 15mm 18mm;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .app-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+      .card {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .paper-sheet {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        font-size: 13px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" style="max-width:760px;">
+    <div class="card">
+      <div class="brand-header no-print">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Pusat Cetak Dokumen Resmi &amp; Mode TTD Basah</div>
+      </div>
+
+      <div id="userStrip" class="user-strip no-print d-none"></div>
+
+      <div id="loadingPrint" class="no-print" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Memuat daftar dokumen...</div>
+      </div>
+
+      <!-- 1. DAFTAR DOKUMEN CETAK -->
+      <div id="listPrintView" class="no-print d-none">
+        <div class="header-title">CETAK DOKUMEN PROYEK</div>
+        <div class="header-subtitle">Pilih Surat Permintaan, BAP Pasang, atau BAP Pengambilan untuk dicetak</div>
+
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+          <input type="text" id="printSearchInput" class="form-input" placeholder="🔍 Cari ID, No. BAP, Customer, atau Lokasi..." style="flex:1; padding:8px 10px; font-size:12px;" onkeypress="if(event.key==='Enter') loadPrintList()">
+          <button type="button" onclick="loadPrintList()" class="btn-secondary" style="background:#2b6cb0; color:#fff; border-color:#2b6cb0;">Cari</button>
+          <button type="button" onclick="document.getElementById('printSearchInput').value=''; loadPrintList();" class="btn-secondary">Reset</button>
+        </div>
+
+        <div id="printListHost"></div>
+      </div>
+
+      <!-- 2. AREA PREVIEW & PRINT A4 -->
+      <div id="previewPrintView" class="d-none">
+        <div class="print-toolbar no-print">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="kembaliKeDaftarPrint()" class="btn-secondary">⬅️ Kembali</button>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#1a365d; cursor:pointer; background:#ffffff; padding:5px 10px; border-radius:6px; border:1px solid #90cdf4;">
+              <input type="checkbox" id="chkKosongkanTtdPrint" onchange="renderActivePrintPaper()">
+              ✍️ Kosongkan Tanda Tangan (TTD Basah)
+            </label>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a id="btnOpenStoredPdf" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary d-none">📄 PDF Drive</a>
+            <button type="button" onclick="window.print()" class="btn-secondary" style="background:#276749; color:#fff; border-color:#276749;">
+              🖨️ Cetak / Simpan PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="printPaperArea" class="paper-sheet"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let activePrintDoc = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const sess = await window.initProtectedPage('print', { userStripId: 'userStrip' });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        await loadPrintList();
+        document.getElementById('loadingPrint').classList.add('d-none');
+        document.getElementById('listPrintView').classList.remove('d-none');
+      } catch (err) {
+        document.getElementById('loadingPrint').innerHTML = `
+          <div style="color:#c53030; font-weight:700;">⚠️ ${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:12px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a></div>
+        `;
+      }
+    });
+
+    async function loadPrintList() {
+      const kw = (document.getElementById('printSearchInput') ? document.getElementById('printSearchInput').value.trim() : '');
+      const host = document.getElementById('printListHost');
+      host.innerHTML = '<div style="text-align:center; padding:20px; font-size:12px; color:#718096;"><div class="spinner"></div>Memuat dokumen...</div>';
+
+      try {
+        const res = await window.apiCall('print.listDocs', { keyword: kw });
+        const docs = res.docs || [];
+
+        if (docs.length === 0) {
+          host.innerHTML = '<div style="text-align:center; padding:24px; color:#718096; font-size:12.5px;">📭 Tidak ada dokumen yang tersedia untuk dicetak.</div>';
+          return;
+        }
+
+        host.innerHTML = docs.map((d) => {
+          const btns = [];
+          btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'permintaan')" class="btn-secondary" style="font-size:11px; color:#2b6cb0; border-color:#90cdf4; background:#ebf8ff;">🖨️ Surat Permintaan</button>`);
+          if (d.availableKinds.indexOf('bap') !== -1) {
+            btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bap')" class="btn-secondary" style="font-size:11px; color:#276749; border-color:#9ae6b4; background:#f0fff4;">🖨️ BAP Pasang</button>`);
+          }
+          if (d.availableKinds.indexOf('bongkar') !== -1) {
+            btns.push(`<button type="button" onclick="bukaCetak('${window.escapeHtml(d.idPermintaan)}', 'bongkar')" class="btn-secondary" style="font-size:11px; color:#9b2c2c; border-color:#feb2b2; background:#fff5f5;">🖨️ BAP Bongkar</button>`);
+          }
+
+          return `
+            <div class="doc-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <code style="font-weight:700; color:#2b6cb0; font-size:11.5px;">${window.escapeHtml(d.noBap || d.idPermintaan)}</code>
+                <span style="font-size:10.5px; font-weight:700; background:#edf2f7; padding:2px 7px; border-radius:4px;">${window.escapeHtml(d.status)}</span>
+              </div>
+              <div style="font-weight:700; font-size:13px;">${window.escapeHtml(d.customer)}</div>
+              <div style="font-size:11px; color:#718096; margin-bottom:8px;">📍 ${window.escapeHtml(d.lokasi)} • 📅 ${window.escapeHtml(d.tglRencana)}</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${btns.join('')}
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        host.innerHTML = `<div style="color:#c53030; font-size:12px;">Gagal memuat: ${window.escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function bukaCetak(idPermintaan, docKind) {
+      Swal.fire({ title: 'Menyiapkan Pratinjau Cetak...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const doc = await window.apiCall('print.getDocData', { idPermintaan: idPermintaan, docKind: docKind });
+        Swal.close();
+        activePrintDoc = doc;
+
+        const btnPdf = document.getElementById('btnOpenStoredPdf');
+        const storedUrl = docKind === 'permintaan' ? doc.linkPdfPermintaan : doc.linkPdfStored;
+        if (storedUrl && storedUrl !== '-' && storedUrl.indexOf('http') === 0) {
+          btnPdf.href = storedUrl;
+          btnPdf.classList.remove('d-none');
+        } else {
+          btnPdf.classList.add('d-none');
+        }
+
+        document.getElementById('listPrintView').classList.add('d-none');
+        document.getElementById('previewPrintView').classList.remove('d-none');
+        renderActivePrintPaper();
+      } catch (err) {
+        Swal.fire('Gagal Membuka Dokumen', err.message, 'error');
+      }
+    }
+
+    function kembaliKeDaftarPrint() {
+      document.getElementById('previewPrintView').classList.add('d-none');
+      document.getElementById('listPrintView').classList.remove('d-none');
+    }
+
+    function renderActivePrintPaper() {
+      if (!activePrintDoc) return;
+      const d = activePrintDoc;
+      const kosongTtd = Boolean(document.getElementById('chkKosongkanTtdPrint').checked);
+      const area = document.getElementById('printPaperArea');
+
+      if (d.docKind === 'permintaan' && d.isPengambilanSurat) {
+        const ttdMktHtml = (!kosongTtd && d.ttdMarketingBase64)
+          ? `<img src="${d.ttdMarketingBase64}" class="sign-img-box">`
+          : `<div class="sign-blank-box"></div>`;
+        const rows = (d.items || []).map((it, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-transform:uppercase;"><b>${window.escapeHtml(it.alat)}</b></td>
+            <td style="text-transform:uppercase;">${window.escapeHtml(it.qty)} ${window.escapeHtml(it.satuan)}</td>
+          </tr>`).join('');
+        let padRows = '';
+        for (let k = (d.items || []).length; k < 6; k++) {
+          padRows += '<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>';
+        }
+        const picCust = (d.picCustomer && d.picCustomer !== '-') ? d.picCustomer : 'Bapak/Ibu Pimpinan Proyek';
+
+        area.innerHTML = `
+          <table style="border-bottom:2px solid #000; margin-bottom:14px;">
+            <tr>
+              <td style="width:20%; padding-bottom:10px;">${d.logoBase64 ? `<img src="${d.logoBase64}" style="max-height:55px; max-width:130px;">` : ''}</td>
+              <td style="width:65%; text-align:center; padding-bottom:10px;">
+                <div style="font-size:16px; font-weight:bold;">${window.escapeHtml(d.companyName)}</div>
+                <div style="font-size:11px;">Kawasan Industri Cikao<br>DS. Parakanlima Kec. Jatiluhur Kab. Purwakarta<br>Telp. (0264) 8309988 (0264) 8309977</div>
+              </td>
+              <td style="width:15%;"></td>
+            </tr>
+          </table>
+          <div style="text-align:right; margin-bottom:10px;">Purwakarta, ${window.escapeHtml(d.tglBuatKomp.tanggal)} ${window.escapeHtml(d.tglBuatKomp.bulan)} ${window.escapeHtml(d.tglBuatKomp.tahun)}</div>
+          <div style="font-weight:bold; margin-bottom:12px;">Perihal : Pengambilan Alat Instalasi</div>
+          <div style="margin-bottom:14px;">Kepada Yth,<br><b>UP. ${window.escapeHtml(picCust)}</b><br>Di<br>Tempat</div>
+          <div style="text-align:justify; margin-bottom:12px;">
+            Dengan Hormat,<br>
+            Bersama ini Kami, PT. Karya Naptha Belide akan melakukan pengambilan alat instalasi di <b>${window.escapeHtml(d.customerProyek)} - ${window.escapeHtml(d.lokasiDetail)}</b>, pada hari ${window.escapeHtml(d.tglInstalKomp.hari)} ${window.escapeHtml(d.tglInstalKomp.tanggal)} ${window.escapeHtml(d.tglInstalKomp.bulan)} ${window.escapeHtml(d.tglInstalKomp.tahun)}.<br>
+            Beberapa alat instalasinya yang mau diambil sebagai berikut :
+          </div>
+          <table class="paper-items" style="margin-bottom:14px;">
+            <thead><tr><th style="width:45px; text-align:center;">NO</th><th>ALAT</th><th style="width:160px; text-align:center;">KETERANGAN</th></tr></thead>
+            <tbody>${rows}${padRows}</tbody>
+          </table>
+          <div style="margin-bottom:14px;">Demikian dari Kami, atas perhatiannya Kami ucapkan terima kasih.</div>
+          <table>
+            <tr>
+              <td style="width:50%; text-align:center; vertical-align:top;">
+                Hormat Kami,<br>${ttdMktHtml}
+                ( <b>...... <u>${window.escapeHtml(d.marketingNama)}</u> ......</b> )<br><b>(Marketing)</b>
+              </td>
+              <td style="width:50%; text-align:center; vertical-align:middle;">
+                <img src="${window.escapeHtml(d.qrImageUrl)}" style="width:75px; height:75px;"><br>
+                <span style="font-size:9px; color:#555;">Dokumen Resmi PT KNB</span>
+              </td>
+            </tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (d.docKind === 'permintaan') {
+        const title = d.jenisPekerjaan === 'Penggantian' ? 'PERMINTAAN GANTI ALAT DI PROYEK' : 'PERMINTAAN INSTAL ALAT DI PROYEK';
+        const ttdMktHtml = (!kosongTtd && d.ttdMarketingBase64)
+          ? `<img src="${d.ttdMarketingBase64}" class="sign-img-box">`
+          : `<div class="sign-blank-box"></div>`;
+        const ttdMaintHtml = (!kosongTtd && d.ttdMaintBase64)
+          ? `<img src="${d.ttdMaintBase64}" class="sign-img-box">`
+          : `<div class="sign-blank-box"></div>`;
+        const rows = (d.items || []).map((it, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-transform:uppercase;">${window.escapeHtml(it.alat)}</td>
+            <td style="text-transform:uppercase;">${window.escapeHtml(it.qty)} ${window.escapeHtml(it.satuan)}</td>
+          </tr>`).join('');
+
+        area.innerHTML = `
+          <table style="margin-bottom:18px;">
+            <tr>
+              <td style="width:25%;">${d.logoBase64 ? `<img src="${d.logoBase64}" style="max-height:55px; max-width:130px;">` : ''}</td>
+              <td style="width:50%; text-align:center;">
+                <div style="font-size:16px; font-weight:bold;">${window.escapeHtml(d.companyName)}</div>
+                <div style="font-size:12.5px; font-style:italic;">${window.escapeHtml(d.companyTagline || 'Chemical System')}</div>
+              </td>
+              <td style="width:25%;"></td>
+            </tr>
+          </table>
+          <div style="font-size:15.5px; font-weight:800; margin-bottom:14px;">${title}</div>
+          <table style="margin-bottom:14px;">
+            <tr><td style="width:130px; padding:3px 0;">Tanggal</td><td style="width:14px;">:</td><td>${window.escapeHtml(d.tglPengajuan)}</td></tr>
+            <tr><td style="padding:3px 0;">Marketing</td><td>:</td><td><b>${window.escapeHtml(d.marketingNama)}</b></td></tr>
+            <tr><td style="padding:3px 0;">Untuk</td><td>:</td><td><b>${window.escapeHtml(d.customerProyek)}</b></td></tr>
+            <tr><td style="padding:3px 0;">Tanggal Rencana</td><td>:</td><td><b>${window.escapeHtml(d.tglInstal)}</b></td></tr>
+          </table>
+          <table class="paper-items" style="margin-bottom:14px;">
+            <thead><tr><th style="width:45px; text-align:center;">NO</th><th>PERALATAN INSTAL</th><th style="width:140px;">QTY</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="margin-bottom:22px; line-height:1.6;">
+            <div><b>Informasi :</b></div>
+            <div><b>LOKASI :</b> <span style="text-transform:uppercase;">${window.escapeHtml(d.lokasiDetail)}</span></div>
+            <div><b>ADITIVE :</b> <span style="text-transform:uppercase;">${window.escapeHtml(d.jenisAdditive)}</span></div>
+          </div>
+          <table>
+            <tr>
+              <td style="width:40%; text-align:center; vertical-align:top;">
+                Dibuat Oleh,<br>${ttdMktHtml}
+                <b><u>${window.escapeHtml(d.marketingNama)}</u></b><br><span>Marketing</span>
+              </td>
+              <td style="width:20%; text-align:center; vertical-align:middle;">
+                <img src="${window.escapeHtml(d.qrImageUrl)}" style="width:72px; height:72px;"><br>
+                <span style="font-size:8.5px; color:#555;">Scan verifikasi</span>
+              </td>
+              <td style="width:40%; text-align:center; vertical-align:top;">
+                DiTerima Oleh,<br>${ttdMaintHtml}
+                <b><u>${window.escapeHtml(d.picMaintNama || 'MAINTENANCE')}</u></b><br>
+                <span style="font-size:11px;">Tgl: ${window.escapeHtml(d.tglApproval)}</span>
+              </td>
+            </tr>
+          </table>
+          <div style="text-align:right; font-size:11px; font-weight:bold; margin-top:26px;">${window.escapeHtml(d.docNumberStd || '')}</div>
+        `;
+        return;
+      }
+
+      // BAP PASANG / BAP BONGKAR
+      const ttdCustHtml = (!kosongTtd && d.ttdCustomerBase64)
+        ? `<img src="${d.ttdCustomerBase64}" class="sign-img-box">`
+        : `<div class="sign-blank-box"></div>`;
+      const ttdTekHtml = (!kosongTtd && d.ttdTeknisiBase64)
+        ? `<img src="${d.ttdTeknisiBase64}" class="sign-img-box">`
+        : `<div class="sign-blank-box"></div>`;
+
+      let teksKerja = 'pengambilan';
+      if (d.docKind === 'bap') {
+        teksKerja = (d.jenisKerjaLabel === 'Instalasi Baru')
+          ? 'Instalasi Baru / <span style="text-decoration:line-through; color:#555;">Penggantian</span>'
+          : '<span style="text-decoration:line-through; color:#555;">Instalasi Baru</span> / Penggantian';
+      }
+
+      const rowsBap = (d.items || []).map((it, i) => `
+        <tr>
+          <td style="text-align:center;">${i + 1}</td>
+          <td style="text-transform:uppercase;"><b>${window.escapeHtml(it.namaAlat)}</b></td>
+          <td style="text-align:center; text-transform:uppercase;">${window.escapeHtml(it.qty)} ${window.escapeHtml(it.satuan)}</td>
+          <td>${window.escapeHtml(it.keterangan)}</td>
+        </tr>`).join('');
+      let padBap = '';
+      for (let k = (d.items || []).length; k < 8; k++) {
+        padBap += '<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>';
+      }
+
+      area.innerHTML = `
+        <table style="border-bottom:2px solid #000; margin-bottom:18px;">
+          <tr>
+            <td style="width:20%; padding-bottom:10px;">${d.logoBase64 ? `<img src="${d.logoBase64}" style="max-height:58px; max-width:130px;">` : ''}</td>
+            <td style="width:65%; text-align:center; padding-bottom:10px;">
+              <div style="font-size:16px; font-weight:bold;">${window.escapeHtml(d.companyName)}</div>
+              <div style="font-size:11px;">Kawasan Industri Cikao<br>DS. Parakanlima Kec. Jatiluhur Kab. Purwakarta<br>Telp. (0264) 8309988 (0264) 8309977</div>
+            </td>
+            <td style="width:15%;"></td>
+          </tr>
+        </table>
+        <div style="text-align:center; margin-bottom:18px;">
+          <div style="font-size:16px; font-weight:800;">BERITA ACARA</div>
+          <div style="font-size:13px; font-weight:bold; margin-top:2px;">${window.escapeHtml(d.noSuratBa)}</div>
+        </div>
+        <div style="margin-bottom:10px; text-align:justify;">
+          Pada hari <b>${window.escapeHtml(d.tglKomp.hari)}</b> Tanggal <b>${window.escapeHtml(d.tglKomp.tanggal)}</b> Bulan <b>${window.escapeHtml(d.tglKomp.bulan)}</b> Tahun <b>${window.escapeHtml(d.tglKomp.tahun)}</b><br>
+          Kami dari pihak PT. Karya Naptha Belide telah melakukan <b>${teksKerja}</b><br>di <b>${window.escapeHtml(d.customerProyek)} - ${window.escapeHtml(d.lokasiDetail)}</b>.
+        </div>
+        <div style="margin-bottom:6px;">Adapun <b>${teksKerja}</b> yang kami lakukan antara lain :</div>
+        <table class="paper-items" style="margin-bottom:18px;">
+          <thead><tr><th style="width:35px; text-align:center;">NO</th><th>ALAT</th><th style="width:110px; text-align:center;">QTY/SATUAN</th><th>KETERANGAN</th></tr></thead>
+          <tbody>${rowsBap}${padBap}</tbody>
+        </table>
+        <div style="margin-bottom:18px;">Demikian berita acara ini kami buat, atas perhatiannya terima kasih.</div>
+        <table>
+          <tr>
+            <td style="width:38%; text-align:center; vertical-align:top;">
+              Mengetahui,<br><span style="font-size:11px; color:#555;">Pihak Customer / Proyek</span><br>${ttdCustHtml}
+              ( <b>...... <u>${window.escapeHtml(d.picCustomerNama || '....................')}</u> ......</b> )<br>
+              <span>${window.escapeHtml(d.picCustomerJabatan || 'Perwakilan Proyek')}</span>
+              ${(!kosongTtd && d.microStamp) ? `<div style="font-size:8pt; color:#555; margin-top:4px; font-style:italic;">${window.escapeHtml(d.microStamp)}</div>` : ''}
+            </td>
+            <td style="width:24%; text-align:center; vertical-align:middle;">
+              <img src="${window.escapeHtml(d.qrImageUrl)}" style="width:70px; height:70px;"><br>
+              <span style="font-size:8px; color:#555;">Dokumen BAP Sah<br>&amp; Terverifikasi</span>
+            </td>
+            <td style="width:38%; text-align:center; vertical-align:top;">
+              Dibuat Oleh,<br><span style="font-size:11px; color:transparent;">-</span><br>${ttdTekHtml}
+              ( <b>...... <u>${window.escapeHtml(d.teknisiNama)}</u> ......</b> )<br>
+              <b>${window.escapeHtml(d.companyName)}</b>
+            </td>
+          </tr>
+        </table>
+        <div style="text-align:center; font-size:10.5px; color:#4a5568; margin-top:34px;">
+          Kawasan Industri Cikao<br>DS. Parakanlima Kec. Jatiluhur Kab. Purwakarta<br>
+          Telp. (0264) 8309988 (0264) 8309977<br>E-mail : <u>napthabelide@yahoo.com</u>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

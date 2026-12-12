@@ -1,0 +1,380 @@
+/* ==============================================================================
+ * SHARED STYLESHEET - FRONTEND STATIS GITHUB PAGES
+ * PT KARYA NAPTHA BELIDE - Chemical System
+ * ============================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #f7fafc;
+  color: #2d3748;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 12px;
+}
+
+.d-none {
+  display: none !important;
+}
+
+.app-container {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.card {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  border: 1px solid #edf2f7;
+  margin-bottom: 20px;
+}
+
+.brand-header {
+  text-align: center;
+  border-bottom: 2px solid #ebf8ff;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.brand-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #2b6cb0;
+  letter-spacing: 0.5px;
+}
+
+.brand-sub {
+  font-size: 11px;
+  font-style: italic;
+  color: #718096;
+}
+
+.header-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: #1a365d;
+  text-align: center;
+  margin-bottom: 3px;
+}
+
+.header-subtitle {
+  font-size: 12px;
+  color: #718096;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.user-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #ebf8ff;
+  border: 1px solid #bee3f8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.user-strip-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1a365d;
+}
+
+.user-strip-meta {
+  font-size: 10.5px;
+  color: #2b6cb0;
+  margin-top: 2px;
+}
+
+.user-strip-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.profile-card {
+  background: #ebf8ff;
+  border: 1px solid #bee3f8;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 12px;
+  color: #2b6cb0;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+.form-group {
+  margin-bottom: 13px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a5568;
+  margin-bottom: 5px;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #2d3748;
+  outline: none;
+  background: #ffffff;
+  font-family: inherit;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: #3182ce;
+}
+
+.form-input:disabled,
+.form-select:disabled,
+.form-textarea:disabled {
+  background: #edf2f7;
+  color: #4a5568;
+  cursor: not-allowed;
+}
+
+/* Suggest Dropdown */
+.suggest-box {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  min-width: 240px;
+  max-height: 230px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+  z-index: 1050;
+  margin-top: 3px;
+}
+
+.suggest-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid #edf2f7;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest-item:last-child {
+  border-bottom: none;
+}
+
+.suggest-item:hover,
+.suggest-item:active {
+  background: #f7fafc;
+}
+
+/* Signature Pad & Opsi TTD Basah */
+.signature-wrapper {
+  border: 1.5px dashed #cbd5e0;
+  border-radius: 8px;
+  position: relative;
+  background: #ffffff;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+  transition: opacity 0.15s ease;
+}
+
+.signature-wrapper.sig-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  background: #edf2f7;
+}
+
+canvas.sigPad {
+  display: block;
+  width: 100%;
+  height: 130px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.signature-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  color: #a0aec0;
+  pointer-events: none;
+  font-style: italic;
+  text-align: center;
+  width: 85%;
+}
+
+.sig-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.sig-skip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a5568;
+  cursor: pointer;
+}
+
+.btn-clear {
+  background: none;
+  border: none;
+  color: #e53e3e;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* Buttons */
+.btn-submit {
+  width: 100%;
+  background-color: #2b6cb0;
+  color: #ffffff;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #edf2f7;
+  color: #4a5568;
+  border: 1px solid #cbd5e0;
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spinner {
+  border: 3px solid #bee3f8;
+  border-top: 3px solid #2b6cb0;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 10px auto;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Photo Grid */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.photo-thumb-box {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid #cbd5e0;
+  background: #edf2f7;
+}
+
+.photo-thumb-box img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.btn-remove-photo {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: rgba(229, 62, 62, 0.9);
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Badges & Tables */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.data-table th {
+  background: #f7fafc;
+  border-bottom: 1px solid #e2e8f0;
+  color: #4a5568;
+  padding: 7px;
+  text-align: left;
+}
+
+.data-table td {
+  padding: 5px;
+  border-bottom: 1px solid #edf2f7;
+}

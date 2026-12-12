@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Berita Acara Pemasangan (BAP) - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Chemical System</div>
+      </div>
+
+      <div id="userStrip" class="user-strip d-none"></div>
+
+      <div id="loadingIns" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Memuat Daftar Proyek Siap Pasang...</div>
+      </div>
+
+      <div id="contentIns" class="d-none">
+        <div class="header-title">BERITA ACARA PEMASANGAN (BAP)</div>
+        <div class="header-subtitle">Laporan eksekusi fisik alat &amp; serah terima proyek</div>
+
+        <div class="form-group" style="background:#ebf8ff; border:1.5px solid #bee3f8; padding:12px; border-radius:10px;">
+          <label class="form-label" for="selectProyek" style="color:#2b6cb0;">🏢 PILIH PROYEK (STATUS DISETUJUI):</label>
+          <select id="selectProyek" class="form-select" onchange="onProyekDipilih()" style="font-weight:bold; border-color:#90cdf4;">
+            <option value="">-- Pilih Proyek yang Akan Dipasang --</option>
+          </select>
+        </div>
+
+        <div id="formFieldsIns" class="d-none">
+          <div class="profile-card" style="line-height:1.7;">
+            <div>🏢 <b>Customer:</b> <span id="dispCustomer">-</span></div>
+            <div>📍 <b>Lokasi:</b> <span id="dispLokasi">-</span></div>
+            <div>🧪 <b>Additive:</b> <span id="dispAdditive">-</span></div>
+            <div>👤 <b>Marketing:</b> <span id="dispMarketing">-</span></div>
+            <div>🆔 <b>ID Permintaan:</b> <code id="dispIdRef">-</code></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputNoSuratBa">Nomor Surat Berita Acara (BA):</label>
+            <input type="text" id="inputNoSuratBa" class="form-input" placeholder="Kosongkan untuk nomor otomatis" style="font-weight:bold;">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="selectJenisPekerjaan">Jenis Pekerjaan Lapangan:</label>
+            <select id="selectJenisPekerjaan" class="form-select" style="font-weight:bold;">
+              <option value="Instalasi Baru" selected>🟢 Instalasi Baru (Pemasangan Unit Baru)</option>
+              <option value="Penggantian (Pasang Sendiri)">🔄 Penggantian / Pasang Sendiri oleh Customer</option>
+              <option value="Penggantian">🔄 Penggantian Unit / Sparepart</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="inputTglPasangFisik">Tanggal Pemasangan Fisik di Lapangan:</label>
+            <input type="date" id="inputTglPasangFisik" class="form-input">
+          </div>
+
+          <div style="margin-top:16px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <label class="form-label" style="margin-bottom:0;">🛠️ DETAIL SPESIFIKASI ALAT TERPASANG:</label>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="salinDariPermintaan()" class="btn-secondary" style="background:#ebf8ff; border-color:#90cdf4; color:#2b6cb0; padding:4px 8px; font-size:11px;">
+                📋 Salin Permintaan
+              </button>
+              <button type="button" onclick="tambahBarisSpek()" class="btn-secondary" style="padding:4px 8px; font-size:11px;">
+                + Tambah
+              </button>
+            </div>
+          </div>
+
+          <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:visible; margin-bottom:14px;">
+            <table class="data-table" id="tableSpek">
+              <thead>
+                <tr>
+                  <th>Alat (Kode / Nama)</th>
+                  <th style="width:60px; text-align:center;">Qty</th>
+                  <th style="width:68px; text-align:center;">Satuan</th>
+                  <th>Keterangan</th>
+                  <th style="width:30px; text-align:center;">#</th>
+                </tr>
+              </thead>
+              <tbody id="tableSpekBody"></tbody>
+            </table>
+          </div>
+
+          <!-- MULTI-FOTO (MAKS 8 FOTO) -->
+          <div class="form-group" style="background:#fffaf0; border:1.5px dashed #dd6b20; padding:12px; border-radius:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="form-label" style="color:#c05621; margin-bottom:0;">📸 Foto Dokumentasi Fisik:</label>
+              <span id="labelFotoCountIns" style="font-size:11px; font-weight:700; color:#c05621;">(0/8 Foto)</span>
+            </div>
+            <input type="file" id="inputFotoDocIns" accept="image/*" multiple class="form-input" style="background:#fff; padding:6px; font-size:12px;" onchange="handlePilihFotoIns(this)">
+            <div style="font-size:11px; color:#7b341e; margin-top:4px;">*Maksimal 8 foto, otomatis dikompres.</div>
+            <div id="gridPreviewIns" class="photo-grid"></div>
+          </div>
+
+          <!-- METODE TTD -->
+          <div style="margin-top:18px; border-top:1.5px dashed #e2e8f0; padding-top:14px;">
+            <div class="header-title" style="font-size:14px; text-align:left; margin-bottom:10px;">✍️ METODE PENANDATANGANAN BAP</div>
+
+            <div style="display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap;">
+              <label style="font-size:12px; font-weight:bold; cursor:pointer;">
+                <input type="radio" name="modeTTD" value="tatapmuka" checked onchange="onModeTtdChanged()"> 🤝 Tatap Muka (HP Ini)
+              </label>
+              <label style="font-size:12px; font-weight:bold; cursor:pointer; color:#2b6cb0;">
+                <input type="radio" name="modeTTD" value="jarakjauh" onchange="onModeTtdChanged()"> 📲 Kirim Link WhatsApp
+              </label>
+            </div>
+
+            <!-- TATAP MUKA -->
+            <div id="seksiTatapMuka">
+              <div class="form-group" style="background:#f7fafc; border:1px solid #e2e8f0; padding:10px; border-radius:8px; margin-bottom:14px;">
+                <label class="form-label">1. Mengetahui (Pihak Customer / Proyek):</label>
+                <input type="text" id="inputPicCustomerNama" class="form-input" placeholder="Nama Lengkap PIC Customer..." style="margin-bottom:6px;">
+                <input type="text" id="inputPicCustomerJabatan" class="form-input" placeholder="Jabatan PIC (misal: Spv ME)..." style="margin-bottom:8px;">
+                <div class="signature-wrapper">
+                  <canvas id="sigCustomer" class="sigPad"></canvas>
+                  <div class="signature-hint" id="hintCustomer">TTD PIC Customer dengan Jari</div>
+                </div>
+                <div class="sig-controls">
+                  <label class="sig-skip-label">
+                    <input type="checkbox" id="chkSkipCustIns"> Lewati TTD Digital (TTD Basah)
+                  </label>
+                  <button type="button" class="btn-clear" onclick="padCustomerIns && padCustomerIns.clear()">✖ Hapus</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">2. Dibuat Oleh (Teknisi PT. Karya Naptha Belide):</label>
+                <div class="signature-wrapper">
+                  <canvas id="sigTeknisi" class="sigPad"></canvas>
+                  <div class="signature-hint" id="hintTeknisi">TTD Teknisi di Sini</div>
+                </div>
+                <div class="sig-controls">
+                  <label class="sig-skip-label">
+                    <input type="checkbox" id="chkSkipTekIns"> Lewati TTD Digital (TTD Basah)
+                  </label>
+                  <button type="button" class="btn-clear" onclick="padTeknisiIns && padTeknisiIns.clear()">✖ Hapus</button>
+                </div>
+              </div>
+
+              <button type="button" id="btnSubmitIns" class="btn-submit" onclick="prosesKirimLaporan()" style="background:#276749;">
+                💾 Terbitkan Berita Acara (BAP) &amp; Selesai
+              </button>
+            </div>
+
+            <!-- JARAK JAUH WHATSAPP -->
+            <div id="seksiJarakJauh" class="d-none" style="background:#ebf8ff; border:1px solid #bee3f8; padding:14px; border-radius:10px; text-align:center;">
+              <div style="font-size:32px; margin-bottom:6px;">📲</div>
+              <div style="font-weight:bold; color:#2b6cb0; font-size:14px;">Kirim Link TTD ke WhatsApp Customer</div>
+              <div style="font-size:12px; color:#4a5568; margin-top:4px; line-height:1.5;">
+                Sistem akan membuatkan link aman bertanda tangan kriptografis untuk ditandatangani oleh PIC Customer dari HP-nya sendiri.
+              </div>
+              <button type="button" class="btn-submit" onclick="prosesKirimLinkWhatsApp()" style="background:#2b6cb0; margin-top:12px;">
+                📲 Buat Pesan WhatsApp Resmi
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE SUKSES -->
+      <div id="successIns" class="d-none" style="text-align:center; padding:10px 0;">
+        <div style="font-size:46px; color:#38a169; margin-bottom:8px;">✓</div>
+        <div class="header-title">Berita Acara Berhasil Diterbitkan!</div>
+        <div class="header-subtitle" style="margin-bottom:14px;">Status proyek telah diperbarui menjadi <b>Selesai Terpasang</b></div>
+        <div id="bapRingkasan" style="background:#f7fafc; padding:13px; border-radius:8px; font-size:12px; line-height:1.7; border:1px solid #edf2f7; text-align:left; color:#4a5568;"></div>
+        <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <a href="pasang.html" class="btn-secondary">🛠️ Pasang Proyek Lain</a>
+          <a href="print.html" class="btn-secondary">🖨️ Cetak Dokumen</a>
+          <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let selectedProyekDetail = null;
+    let masterAlatList = [];
+    let arrayFotoIns = [];
+    let gpsLat = '';
+    let gpsLong = '';
+    let padCustomerIns = null;
+    let padTeknisiIns = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          gpsLat = pos.coords.latitude.toFixed(5);
+          gpsLong = pos.coords.longitude.toFixed(5);
+        }, () => {});
+      }
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.item-spek-nama') && !e.target.closest('.item-suggest-host')) {
+          document.querySelectorAll('.item-suggest-host').forEach((el) => el.classList.add('d-none'));
+        }
+      });
+
+      try {
+        const sess = await window.initProtectedPage('laporan', { userStripId: 'userStrip' });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        const res = await window.apiCall('pasang.getList', {});
+        masterAlatList = res.alatList || [];
+        const listProyek = res.proyekList || [];
+
+        const select = document.getElementById('selectProyek');
+        if (listProyek.length === 0) {
+          select.innerHTML = '<option value="">⚠️ Tidak ada proyek yang menunggu pemasangan</option>';
+        } else {
+          select.innerHTML = '<option value="">-- Pilih Proyek yang Akan Dipasang --</option>' +
+            listProyek.map((p) => `<option value="${window.escapeHtml(p.idPermintaan)}">${window.escapeHtml(p.customer)} [${window.escapeHtml(p.lokasi)}] (Rencana: ${window.escapeHtml(p.tglPasang)})</option>`).join('');
+        }
+
+        document.getElementById('loadingIns').classList.add('d-none');
+        document.getElementById('contentIns').classList.remove('d-none');
+      } catch (err) {
+        document.getElementById('loadingIns').innerHTML = `
+          <div style="color:#c53030; font-weight:700;">⚠️ ${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:12px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a></div>
+        `;
+      }
+    });
+
+    function ensureDualPadsIns() {
+      if (!padCustomerIns) {
+        padCustomerIns = window.createResilientSignaturePad({
+          canvasId: 'sigCustomer',
+          hintId: 'hintCustomer',
+          skipCheckboxId: 'chkSkipCustIns',
+          defaultHint: 'TTD PIC Customer dengan Jari'
+        });
+      } else {
+        padCustomerIns.refreshSize();
+      }
+
+      if (!padTeknisiIns) {
+        padTeknisiIns = window.createResilientSignaturePad({
+          canvasId: 'sigTeknisi',
+          hintId: 'hintTeknisi',
+          skipCheckboxId: 'chkSkipTekIns',
+          defaultHint: 'TTD Teknisi di Sini'
+        });
+      } else {
+        padTeknisiIns.refreshSize();
+      }
+    }
+
+    async function onProyekDipilih() {
+      const idPermintaan = document.getElementById('selectProyek').value;
+      if (!idPermintaan) {
+        document.getElementById('formFieldsIns').classList.add('d-none');
+        return;
+      }
+
+      Swal.fire({ title: 'Memuat Data Proyek...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await window.apiCall('pasang.getDetail', { idPermintaan: idPermintaan });
+        Swal.close();
+        const detail = res.detail;
+        selectedProyekDetail = detail;
+
+        document.getElementById('dispCustomer').textContent = detail.customerProyek;
+        document.getElementById('dispLokasi').textContent = detail.lokasiDetail;
+        document.getElementById('dispAdditive').textContent = detail.jenisAdditive;
+        document.getElementById('dispMarketing').textContent = detail.marketingNama;
+        document.getElementById('dispIdRef').textContent = detail.idPermintaan;
+        document.getElementById('inputNoSuratBa').value = detail.saranNoSuratBa || '';
+        document.getElementById('inputTglPasangFisik').value = new Date().toISOString().split('T')[0];
+
+        if (detail.jenisPekerjaanReq === 'Penggantian') {
+          document.getElementById('selectJenisPekerjaan').value = 'Penggantian';
+        } else {
+          document.getElementById('selectJenisPekerjaan').value = 'Instalasi Baru';
+        }
+
+        salinDariPermintaan();
+        document.getElementById('formFieldsIns').classList.remove('d-none');
+        requestAnimationFrame(() => ensureDualPadsIns());
+      } catch (err) {
+        Swal.fire('Gagal Memuat Detail', err.message, 'error');
+      }
+    }
+
+    function salinDariPermintaan() {
+      if (!selectedProyekDetail || !selectedProyekDetail.itemsConverted) return;
+      const tbody = document.getElementById('tableSpekBody');
+      tbody.innerHTML = '';
+      if (selectedProyekDetail.itemsConverted.length === 0) {
+        tambahBarisSpek();
+        return;
+      }
+      selectedProyekDetail.itemsConverted.forEach((item) => {
+        tambahBarisSpek(item.namaAlat, item.qty, item.satuan, item.keterangan || 'Terpasang Baik');
+      });
+    }
+
+    function suggestAlatIns(inputEl) {
+      const host = inputEl.parentElement.querySelector('.item-suggest-host');
+      if (!host) return;
+      document.querySelectorAll('.item-suggest-host').forEach((el) => { if (el !== host) el.classList.add('d-none'); });
+
+      const q = inputEl.value.trim().toLowerCase();
+      if (!q) { host.classList.add('d-none'); return; }
+
+      const hits = masterAlatList.filter((b) =>
+        (b.nama || '').toLowerCase().indexOf(q) !== -1 ||
+        (b.kodeAlat || '').toLowerCase().indexOf(q) !== -1
+      ).slice(0, 8);
+
+      if (hits.length === 0) {
+        host.innerHTML = '<div style="padding:9px; font-size:11px; color:#718096; font-style:italic;">Item baru</div>';
+      } else {
+        host.innerHTML = hits.map((b) => `
+          <button type="button" class="suggest-item"
+            data-nama="${window.escapeHtml(b.nama)}"
+            data-sat="${window.escapeHtml(b.satuanInstal || b.satuanStandar)}"
+            onclick="pickAlatInsAttr(this)">
+            <div style="display:flex; justify-content:space-between;">
+              <span style="font-family:monospace; font-weight:700; color:#2b6cb0; font-size:12px;">${window.escapeHtml(b.kodeAlat || 'ALT')}</span>
+              <span style="background:#ebf8ff; color:#2b6cb0; font-size:10px; font-weight:700; padding:2px 8px; border-radius:12px;">${window.escapeHtml(b.satuanInstal || b.satuanStandar)}</span>
+            </div>
+            <div style="font-weight:700; color:#1a202c; font-size:12.5px; text-transform:uppercase;">${window.escapeHtml(b.nama)}</div>
+          </button>
+        `).join('');
+      }
+      host.classList.remove('d-none');
+    }
+
+    function pickAlatInsAttr(btnEl) {
+      const cell = btnEl.closest('td');
+      const row = cell.closest('tr');
+      cell.querySelector('.item-spek-nama').value = btnEl.getAttribute('data-nama') || '';
+      row.querySelector('.item-spek-satuan').value = btnEl.getAttribute('data-sat') || 'SET';
+      cell.querySelector('.item-suggest-host').classList.add('d-none');
+      row.querySelector('.item-spek-qty').focus();
+    }
+
+    function tambahBarisSpek(nama = '', qty = 1, satuan = 'SET', ket = 'Terpasang Baik') {
+      const tbody = document.getElementById('tableSpekBody');
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td style="position:relative;">
+          <div style="position:relative;">
+            <input type="text" class="form-input item-spek-nama" value="${window.escapeHtml(nama)}" placeholder="Ketik kode / nama alat..." autocomplete="off" oninput="suggestAlatIns(this)" onfocus="suggestAlatIns(this)" style="padding:6px; font-size:12px; text-transform:uppercase; font-weight:600;">
+            <div class="suggest-box item-suggest-host d-none"></div>
+          </div>
+        </td>
+        <td><input type="number" class="form-input item-spek-qty" value="${window.escapeHtml(qty)}" min="0.1" step="any" style="padding:6px; font-size:12px; text-align:center;"></td>
+        <td><input type="text" class="form-input item-spek-satuan" value="${window.escapeHtml(satuan)}" placeholder="SET" style="padding:6px; font-size:11px; text-transform:uppercase; text-align:center;"></td>
+        <td><input type="text" class="form-input item-spek-ket" value="${window.escapeHtml(ket)}" placeholder="Keterangan..." style="padding:6px; font-size:11px;"></td>
+        <td style="text-align:center;"><button type="button" onclick="this.closest('tr').remove()" style="background:none; border:none; color:#e53e3e; cursor:pointer;">🗑️</button></td>
+      `;
+      tbody.appendChild(row);
+    }
+
+    async function handlePilihFotoIns(input) {
+      if (!input.files || input.files.length === 0) return;
+      const files = Array.from(input.files);
+      if (arrayFotoIns.length + files.length > 8) {
+        Swal.fire('Batas Foto', `Maksimal 8 foto. Saat ini sudah ada ${arrayFotoIns.length} foto.`, 'warning');
+        input.value = '';
+        return;
+      }
+      Swal.fire({ title: 'Mengompres Foto...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        for (const file of files) {
+          if (arrayFotoIns.length < 8) {
+            const b64 = await window.compressImageFile(file, 1280, 0.78);
+            arrayFotoIns.push(b64);
+          }
+        }
+        Swal.close();
+        renderGridPreviewIns();
+      } catch (err) {
+        Swal.fire('Gagal Proses Foto', err.message, 'error');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function renderGridPreviewIns() {
+      const grid = document.getElementById('gridPreviewIns');
+      grid.innerHTML = '';
+      document.getElementById('labelFotoCountIns').textContent = `(${arrayFotoIns.length}/8 Foto)`;
+      arrayFotoIns.forEach((b64, idx) => {
+        const box = document.createElement('div');
+        box.className = 'photo-thumb-box';
+        box.innerHTML = `<img src="${b64}"><button type="button" class="btn-remove-photo" onclick="hapusFotoIns(${idx})">✖</button>`;
+        grid.appendChild(box);
+      });
+    }
+
+    function hapusFotoIns(idx) {
+      arrayFotoIns.splice(idx, 1);
+      renderGridPreviewIns();
+    }
+
+    function onModeTtdChanged() {
+      const mode = document.querySelector('input[name="modeTTD"]:checked').value;
+      if (mode === 'tatapmuka') {
+        document.getElementById('seksiTatapMuka').classList.remove('d-none');
+        document.getElementById('seksiJarakJauh').classList.add('d-none');
+        requestAnimationFrame(() => ensureDualPadsIns());
+      } else {
+        document.getElementById('seksiTatapMuka').classList.add('d-none');
+        document.getElementById('seksiJarakJauh').classList.remove('d-none');
+      }
+    }
+
+    function ambilItemsDetailDariTabel() {
+      const items = [];
+      document.querySelectorAll('#tableSpekBody tr').forEach((r) => {
+        const nama = r.querySelector('.item-spek-nama').value.trim();
+        const qty = parseFloat(r.querySelector('.item-spek-qty').value) || 0;
+        const satuan = r.querySelector('.item-spek-satuan').value.trim().toUpperCase() || 'SET';
+        const ket = r.querySelector('.item-spek-ket').value.trim() || 'Terpasang Baik';
+        if (nama && qty > 0) {
+          items.push({ namaAlat: nama.toUpperCase(), qty: qty, satuan: satuan, keterangan: ket, kondisiAlat: ket });
+        }
+      });
+      return items;
+    }
+
+    async function prosesKirimLaporan() {
+      if (!selectedProyekDetail) return Swal.fire('Perhatian', 'Pilih proyek terlebih dahulu.', 'warning');
+      const noSuratBa = document.getElementById('inputNoSuratBa').value.trim();
+      const jenisPekerjaan = document.getElementById('selectJenisPekerjaan').value;
+      const tglPasangFisik = document.getElementById('inputTglPasangFisik').value;
+      const picNama = document.getElementById('inputPicCustomerNama').value.trim();
+      const picJabatan = document.getElementById('inputPicCustomerJabatan').value.trim();
+      const items = ambilItemsDetailDariTabel();
+
+      if (!tglPasangFisik) return Swal.fire('Perhatian', 'Tanggal pasang fisik wajib diisi.', 'warning');
+      if (items.length === 0) return Swal.fire('Perhatian', 'Minimal 1 barang terpasang.', 'warning');
+
+      const skipCust = padCustomerIns ? padCustomerIns.isSkipped() : false;
+      const skipTek = padTeknisiIns ? padTeknisiIns.isSkipped() : false;
+      const ttdCust = padCustomerIns ? padCustomerIns.getBase64() : '';
+      const ttdTek = padTeknisiIns ? padTeknisiIns.getBase64() : '';
+
+      if (!skipCust && (!picNama || !ttdCust)) {
+        return Swal.fire('Perhatian', 'Nama & TTD PIC Customer wajib diisi, atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+      if (!skipTek && !ttdTek) {
+        return Swal.fire('Perhatian', 'TTD Teknisi wajib dibubuhkan, atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+
+      Swal.fire({ title: 'Menerbitkan BAP...', text: 'Menyimpan data & membuat PDF...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await window.apiCall('pasang.submit', {
+          idPermintaan: selectedProyekDetail.idPermintaan,
+          noSuratBa: noSuratBa,
+          jenisPekerjaan: jenisPekerjaan,
+          tglPasangFisik: tglPasangFisik,
+          itemsDetail: items,
+          fotoArray: arrayFotoIns,
+          skipTtdCustomer: skipCust,
+          skipTtdTeknisi: skipTek,
+          ttdCustomerBase64: skipCust ? '-' : ttdCust,
+          ttdTeknisiBase64: skipTek ? '-' : ttdTek,
+          namaCustomerPic: picNama,
+          jabatanCustomerPic: picJabatan,
+          gpsLat: gpsLat,
+          gpsLong: gpsLong
+        });
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Berita Acara Terbit!',
+          confirmButtonColor: '#276749',
+          confirmButtonText: '📄 Buka BAP PDF'
+        }).then((r) => {
+          if (r.isConfirmed && res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener');
+          document.getElementById('contentIns').classList.add('d-none');
+          document.getElementById('bapRingkasan').innerHTML = `
+            <div>🆔 <b>No. BAP:</b> <code>${window.escapeHtml(res.idBap)}</code></div>
+            <div>🏢 <b>Customer:</b> ${window.escapeHtml(res.customer)}</div>
+            ${res.pdfUrl ? `<div>📄 <a href="${window.escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer">Unduh BAP Resmi (PDF)</a></div>` : ''}
+          `;
+          document.getElementById('successIns').classList.remove('d-none');
+        });
+      } catch (err) {
+        Swal.fire('Gagal Menyimpan', err.message, 'error');
+      }
+    }
+
+    async function prosesKirimLinkWhatsApp() {
+      if (!selectedProyekDetail) return Swal.fire('Perhatian', 'Pilih proyek terlebih dahulu.', 'warning');
+      const noSuratBa = document.getElementById('inputNoSuratBa').value.trim();
+      const jenisPekerjaan = document.getElementById('selectJenisPekerjaan').value;
+      const items = ambilItemsDetailDariTabel();
+      if (items.length === 0) return Swal.fire('Perhatian', 'Minimal 1 barang terpasang.', 'warning');
+
+      Swal.fire({ title: 'Menyiapkan Link WhatsApp...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await window.apiCall('pasang.createWaDraft', {
+          idPermintaan: selectedProyekDetail.idPermintaan,
+          noSuratBa: noSuratBa,
+          jenisPekerjaan: jenisPekerjaan,
+          itemsDetail: items
+        });
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Pesan WhatsApp Siap!',
+          html: `
+            <div style="text-align:left; font-size:11.5px; line-height:1.55; background:#f7fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:8px; max-height:220px; overflow-y:auto;">
+              ${window.escapeHtml(res.waTemplate).replace(/\n/g, '<br>')}
+            </div>
+          `,
+          showCancelButton: true,
+          confirmButtonColor: '#25d366',
+          confirmButtonText: '📲 Buka WhatsApp Sekarang',
+          cancelButtonText: 'Salin Link Saja'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(res.waTemplate)}`, '_blank', 'noopener');
+          } else if (result.dismiss === Swal.DismissReason.cancel && navigator.clipboard) {
+            navigator.clipboard.writeText(res.waTemplate).catch(() => {});
+          }
+        });
+      } catch (err) {
+        Swal.fire('Gagal Membuat Link WA', err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

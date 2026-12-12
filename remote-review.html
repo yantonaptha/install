@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Finalisasi BAP WhatsApp - PT KARYA NAPTHA BELIDE</title>
+  <link rel="stylesheet" href="shared.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  <div class="app-container">
+    <div class="card">
+      <div class="brand-header">
+        <div class="brand-title">PT KARYA NAPTHA BELIDE</div>
+        <div class="brand-sub">Chemical System</div>
+      </div>
+
+      <div id="userStrip" class="user-strip d-none"></div>
+
+      <div id="loadingRemoteRev" style="text-align:center; padding:30px 0;">
+        <div class="spinner"></div>
+        <div style="font-size:12px; color:#718096;">Memuat Data BAP WhatsApp...</div>
+      </div>
+
+      <!-- DAFTAR ANTREAN DRAF REMOTE (JIKA DIBUKA DARI PORTAL MENU) -->
+      <div id="listDraftsView" class="d-none">
+        <div class="header-title">FINALISASI BAP WHATSAPP</div>
+        <div class="header-subtitle">Daftar BAP jarak jauh yang menunggu verifikasi / TTD customer</div>
+        <div id="draftsListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <!-- FORM REVIEW & FINALISASI TEKNISI -->
+      <div id="contentRemoteRev" class="d-none">
+        <div class="header-title" style="color:#276749;">PERSETUJUAN AKHIR &amp; TERBITKAN BAP</div>
+        <div class="header-subtitle">Customer telah menandatangani BAP jarak jauh</div>
+
+        <div class="profile-card" style="line-height:1.7;">
+          <div>🏢 <b>Customer:</b> <span id="dispRemoteCustomer">-</span></div>
+          <div>📍 <b>Lokasi:</b> <span id="dispRemoteLokasi">-</span></div>
+          <div>📄 <b>No. BAP:</b> <code id="dispRemoteNoBa">-</code></div>
+          <div>📌 <b>Jenis Pekerjaan:</b> <b id="dispRemoteJenis">-</b></div>
+        </div>
+
+        <div style="font-size:12px; font-weight:bold; margin-bottom:6px; color:#2d3748;">📦 Peralatan yang Terpasang:</div>
+        <div style="border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; margin-bottom:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="text-align:center; width:35px;">No</th>
+                <th>Alat</th>
+                <th style="text-align:center; width:90px;">Qty</th>
+              </tr>
+            </thead>
+            <tbody id="tableRemoteBody"></tbody>
+          </table>
+        </div>
+
+        <div style="background:#f0fff4; border:1px solid #c6f6d5; padding:12px; border-radius:10px; margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:bold; color:#22543d; margin-bottom:6px;">✓ BUKTI TTD DIGITAL CUSTOMER:</div>
+          <div style="font-size:11.5px; color:#2d3748; line-height:1.6;">
+            • <b>Nama PIC:</b> <span id="dispCustomerPicNama">-</span> (<span id="dispCustomerPicJabatan">-</span>)<br>
+            • <b>Waktu TTD:</b> <span id="dispCustomerWaktu">-</span><br>
+            • <b>Micro-Stamp:</b> <i id="dispCustomerStamp" style="color:#555;">-</i>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:140px; text-align:center; background:#fff; border:1px dashed #cbd5e0; padding:6px; border-radius:6px;">
+              <div style="font-size:10px; color:#718096; margin-bottom:3px;">Goresan TTD Customer:</div>
+              <img id="imgTtdCustomer" src="" alt="TTD Customer" style="max-height:55px; max-width:100%; object-fit:contain;">
+              <div id="txtTtdCustBasah" class="d-none" style="font-size:11px; color:#718096; font-style:italic; padding:14px 0;">Mode TTD Basah</div>
+            </div>
+            <div id="boxFotoUnit" style="flex:1; min-width:140px; text-align:center; background:#fff; border:1px dashed #cbd5e0; padding:6px; border-radius:6px; display:flex; flex-direction:column; justify-content:center;">
+              <div style="font-size:10px; color:#718096; margin-bottom:4px;">Foto Unit Terpasang:</div>
+              <a id="linkFotoUnit" href="#" target="_blank" rel="noopener noreferrer" style="font-size:11.5px; font-weight:bold; color:#2b6cb0; text-decoration:none;">📸 Lihat Foto Unit</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">✍️ Tanda Tangan Teknisi Pelaksana (PT. Karya Naptha Belide):</label>
+          <div class="signature-wrapper">
+            <canvas id="sigTeknisiRemote" class="sigPad"></canvas>
+            <div class="signature-hint" id="hintTeknisiRemote">Goreskan TTD Teknisi di Sini</div>
+          </div>
+          <div class="sig-controls">
+            <label class="sig-skip-label">
+              <input type="checkbox" id="chkSkipTekRemote"> Lewati TTD Digital (TTD Basah)
+            </label>
+            <button type="button" class="btn-clear" onclick="padTeknisiRemote && padTeknisiRemote.clear()">✖ Hapus</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-submit" onclick="prosesFinalisasiRemoteBap()" style="background:#276749;">
+          💾 Setujui &amp; Terbitkan Dokumen BAP Resmi (PDF)
+        </button>
+      </div>
+
+      <!-- STATE SUKSES -->
+      <div id="successRemoteRev" class="d-none" style="text-align:center; padding:10px 0;">
+        <div style="font-size:46px; color:#38a169; margin-bottom:8px;">✓</div>
+        <div class="header-title">Dokumen BAP Resmi Berhasil Diterbitkan!</div>
+        <div class="header-subtitle" style="margin-bottom:14px;">Surat BAP resmi ber-QR Code telah diterbitkan &amp; dikirim via Telegram</div>
+        <div id="bapFinalRingkasan" style="background:#f7fafc; padding:13px; border-radius:8px; font-size:12px; line-height:1.7; border:1px solid #edf2f7; text-align:left; color:#4a5568;"></div>
+        <div style="margin-top:14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <a href="remote-review.html" class="btn-secondary">📋 Daftar Draf WA</a>
+          <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    let activeDraftId = '';
+    let padTeknisiRemote = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      activeDraftId = window.getQueryParam('draftId').trim();
+      try {
+        const sess = await window.initProtectedPage('remoteReview', {
+          userStripId: 'userStrip',
+          preserveParams: ['draftId']
+        });
+        if (!sess) return;
+        document.getElementById('userStrip').classList.remove('d-none');
+
+        if (activeDraftId) {
+          await loadSpecificDraft(activeDraftId);
+        } else {
+          await loadPendingDraftsList();
+        }
+      } catch (err) {
+        document.getElementById('loadingRemoteRev').innerHTML = `
+          <div style="color:#c53030; font-weight:700;">⚠️ ${window.escapeHtml(err.message)}</div>
+          <div style="margin-top:12px;"><a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a></div>
+        `;
+      }
+    });
+
+    async function loadPendingDraftsList() {
+      const res = await window.apiCall('remote.listPending', {});
+      const drafts = res.drafts || [];
+      document.getElementById('loadingRemoteRev').classList.add('d-none');
+      document.getElementById('listDraftsView').classList.remove('d-none');
+
+      const host = document.getElementById('draftsListContainer');
+      if (drafts.length === 0) {
+        host.innerHTML = `
+          <div style="text-align:center; padding:24px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+            <div style="font-size:32px; margin-bottom:6px;">📭</div>
+            <div style="font-size:13px; font-weight:700; color:#4a5568;">Belum Ada Draf BAP WA Menunggu</div>
+            <div style="font-size:11.5px; color:#718096; margin-top:4px;">Buat link tanda tangan WA dari menu <b>BAP Pemasangan</b>.</div>
+          </div>`;
+        return;
+      }
+
+      host.innerHTML = drafts.map((d) => {
+        const isSigned = d.status === 'Customer_Signed';
+        const badge = isSigned
+          ? '<span style="background:#c6f6d5; color:#22543d; font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px;">✓ Customer Sudah TTD</span>'
+          : '<span style="background:#feebc8; color:#7b341e; font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px;">⏳ Menunggu TTD Customer</span>';
+        return `
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+              <code style="font-weight:700; color:#2b6cb0; font-size:11.5px;">${window.escapeHtml(d.noSuratBa)}</code>
+              ${badge}
+            </div>
+            <div style="font-weight:700; font-size:13px;">${window.escapeHtml(d.customerProyek)}</div>
+            <div style="font-size:11px; color:#718096; margin-bottom:8px;">📍 ${window.escapeHtml(d.lokasiDetail)}</div>
+            ${isSigned ? `<button type="button" onclick="openDraftReview('${window.escapeHtml(d.draftId)}')" class="btn-secondary" style="background:#276749; color:#fff; border-color:#276749;">✍️ Review &amp; Terbitkan BAP</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function openDraftReview(draftId) {
+      activeDraftId = draftId;
+      document.getElementById('listDraftsView').classList.add('d-none');
+      document.getElementById('loadingRemoteRev').classList.remove('d-none');
+      await loadSpecificDraft(draftId);
+    }
+
+    async function loadSpecificDraft(draftId) {
+      const res = await window.apiCall('remote.getDraftForTeknisi', { draftId: draftId });
+      const draft = res.draft;
+      if (!draft) throw new Error('Draf dokumen tidak ditemukan.');
+
+      if (draft.status === 'Completed') {
+        document.getElementById('loadingRemoteRev').innerHTML = `
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:42px;">✅</div>
+            <h3 style="color:#276749; margin-bottom:6px;">BAP Sudah Diterbitkan</h3>
+            <p style="font-size:12px; color:#4a5568;">Dokumen BAP No. <code>${window.escapeHtml(draft.noSuratBa)}</code> telah selesai diproses.</p>
+            <div style="margin-top:14px;">
+              ${draft.pdfUrl ? `<a href="${window.escapeHtml(draft.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="background:#2b6cb0; color:#fff; border-color:#2b6cb0;">📄 Buka PDF Resmi</a>` : ''}
+              <a href="index.html?portal=1" class="btn-secondary">🏠 Menu Utama</a>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (draft.status !== 'Customer_Signed') {
+        document.getElementById('loadingRemoteRev').innerHTML = `
+          <div style="text-align:center; padding:20px;">
+            <div style="font-size:42px;">⏳</div>
+            <h3 style="color:#975a16; margin-bottom:6px;">Menunggu Tanda Tangan Customer</h3>
+            <p style="font-size:12px; color:#4a5568;">Customer belum menyelesaikan tanda tangan WhatsApp untuk BAP <code>${window.escapeHtml(draft.noSuratBa)}</code>.</p>
+            <div style="margin-top:14px;"><a href="remote-review.html" class="btn-secondary">📋 Kembali ke Daftar</a></div>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('dispRemoteCustomer').textContent = draft.customerProyek;
+      document.getElementById('dispRemoteLokasi').textContent = draft.lokasiDetail;
+      document.getElementById('dispRemoteNoBa').textContent = draft.noSuratBa;
+      document.getElementById('dispRemoteJenis').textContent = draft.jenisPekerjaan;
+
+      const items = draft.itemsDetail || [];
+      document.getElementById('tableRemoteBody').innerHTML = items.map((it, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td><b>${window.escapeHtml(it.namaAlat)}</b></td>
+          <td style="text-align:center;">${window.escapeHtml(it.qty)} ${window.escapeHtml(it.satuan)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('dispCustomerPicNama').textContent = draft.namaCustomerPic || '-';
+      document.getElementById('dispCustomerPicJabatan').textContent = draft.jabatanCustomerPic || '-';
+      document.getElementById('dispCustomerWaktu').textContent = (draft.waktuCustomerSign || '-') + ' WIB';
+      document.getElementById('dispCustomerStamp').textContent = draft.microStamp || '-';
+
+      const imgTtd = document.getElementById('imgTtdCustomer');
+      const txtBasah = document.getElementById('txtTtdCustBasah');
+      if (draft.ttdCustomerPreview) {
+        imgTtd.src = draft.ttdCustomerPreview;
+        imgTtd.classList.remove('d-none');
+        txtBasah.classList.add('d-none');
+      } else {
+        imgTtd.classList.add('d-none');
+        txtBasah.classList.remove('d-none');
+      }
+
+      if (draft.urlDokumentasi && draft.urlDokumentasi !== '-') {
+        document.getElementById('linkFotoUnit').href = draft.urlDokumentasi;
+        document.getElementById('boxFotoUnit').style.display = 'flex';
+      } else {
+        document.getElementById('boxFotoUnit').style.display = 'none';
+      }
+
+      document.getElementById('loadingRemoteRev').classList.add('d-none');
+      document.getElementById('contentRemoteRev').classList.remove('d-none');
+
+      requestAnimationFrame(() => {
+        if (!padTeknisiRemote) {
+          padTeknisiRemote = window.createResilientSignaturePad({
+            canvasId: 'sigTeknisiRemote',
+            hintId: 'hintTeknisiRemote',
+            skipCheckboxId: 'chkSkipTekRemote',
+            defaultHint: 'Goreskan TTD Teknisi di Sini'
+          });
+        } else {
+          padTeknisiRemote.refreshSize();
+        }
+      });
+    }
+
+    async function prosesFinalisasiRemoteBap() {
+      const skipTek = padTeknisiRemote ? padTeknisiRemote.isSkipped() : false;
+      const ttdTek = padTeknisiRemote ? padTeknisiRemote.getBase64() : '';
+      if (!skipTek && !ttdTek) {
+        return Swal.fire('Perhatian', 'Tanda tangan Teknisi wajib dibubuhkan atau centang Lewati TTD Digital (TTD Basah).', 'warning');
+      }
+
+      Swal.fire({ title: 'Menerbitkan BAP Resmi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await window.apiCall('remote.finalizeBap', {
+          draftId: activeDraftId,
+          skipTtdTeknisi: skipTek,
+          ttdTeknisiBase64: skipTek ? '-' : ttdTek
+        });
+
+        Swal.fire({
+          icon: 'success',
+          title: 'BAP Resmi Terbit!',
+          confirmButtonColor: '#276749',
+          confirmButtonText: '📄 Buka Surat BAP PDF'
+        }).then((r) => {
+          if (r.isConfirmed && res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener');
+          document.getElementById('contentRemoteRev').classList.add('d-none');
+          document.getElementById('bapFinalRingkasan').innerHTML = `
+            <div>🆔 <b>No. BAP:</b> <code>${window.escapeHtml(res.idBap)}</code></div>
+            <div>🏢 <b>Customer:</b> ${window.escapeHtml(res.customer)}</div>
+            ${res.pdfUrl ? `<div>📄 <a href="${window.escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer">Unduh Surat BAP Resmi (PDF)</a></div>` : ''}
+          `;
+          document.getElementById('successRemoteRev').classList.remove('d-none');
+        });
+      } catch (err) {
+        Swal.fire('Gagal', err.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>
