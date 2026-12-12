@@ -10,7 +10,7 @@
 
 (function () {
   // Ganti URL ini bila Deployment /exec GAS Anda berubah
-  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwUVEzB7IKbCg6GT9kgrNe6YsnfZyzt3fGjFUEuHOD8iQF5evBCc5SHaDck7GQOAVw/exec';
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzgGIwU4FbC6ctoifmIPbB95um690_vVuKEIp78TAsC8xp4eMKJLtKSK8tFv56PAJG_Zg/exec';
   const TOKEN_KEY = 'knb_install_session_token_v2';
 
   window.PAGE_MAP = {
